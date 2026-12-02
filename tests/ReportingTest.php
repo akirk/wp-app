@@ -48,4 +48,19 @@ class ReportingTest extends TestCase {
 
         $this->assertSame( [ 'wp_app_reporting' => [ 'enabled' => false ] ], $__wp_app_test_options );
     }
+
+    /** @dataProvider acknowledgements */
+    public function test_requires_explicit_acknowledgement_of_storage_or_withdrawal( $method, $status, $body, $expected ) {
+        $this->assertSame( $expected, Reporting::acknowledged( $method, $status, $body ) );
+    }
+
+    public function acknowledgements() {
+        return [
+            'saved report'                    => [ 'PUT', 200, '{"saved":true}', true ],
+            'HTML fallback'                   => [ 'PUT', 200, '<html>Unavailable endpoint</html>', false ],
+            'withdrawn report'                => [ 'DELETE', 204, '', true ],
+            'missing receiver'                => [ 'DELETE', 404, '', false ],
+            'HTML fallback during withdrawal' => [ 'DELETE', 200, '<html>Unavailable endpoint</html>', false ],
+        ];
+    }
 }

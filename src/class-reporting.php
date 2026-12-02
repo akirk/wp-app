@@ -166,7 +166,7 @@ class Reporting {
                     'body'                => $body,
                 ]
             );
-            $success  = ! is_wp_error( $response ) && ( $deleting ? in_array( wp_remote_retrieve_response_code( $response ), [ 200, 204, 404 ], true ) : 200 === wp_remote_retrieve_response_code( $response ) );
+            $success  = ! is_wp_error( $response ) && self::acknowledged( $deleting ? 'DELETE' : 'PUT', wp_remote_retrieve_response_code( $response ), wp_remote_retrieve_body( $response ) );
         } catch ( \Throwable $error ) {
             $success = false;
         }
@@ -181,6 +181,15 @@ class Reporting {
             wp_clear_scheduled_hook( self::HOOK );
         }
         update_option( self::OPTION, $state, false );
+    }
+
+    /** A missing route or a successful HTML page is not confirmation that data was saved or removed. */
+    public static function acknowledged( $method, $status, $body = '' ) {
+        if ( 'DELETE' === $method ) {
+            return 204 === $status;
+        }
+        $data = json_decode( $body, true );
+        return 'PUT' === $method && 200 === $status && is_array( $data ) && true === ( $data['saved'] ?? null );
     }
 
     /** Separate from navigation settings, whose form is saved asynchronously. */
