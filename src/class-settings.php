@@ -28,6 +28,7 @@ class Settings {
         add_action( 'admin_init', [ __CLASS__, 'register_settings' ] );
         add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue_settings_assets' ] );
 
+        Reporting::init();
         self::$hooks_initialized = true;
     }
 
@@ -788,6 +789,7 @@ class Settings {
 
                 <?php submit_button(); ?>
             </form>
+            <?php Reporting::render_settings(); ?>
         </div>
         <?php
     }

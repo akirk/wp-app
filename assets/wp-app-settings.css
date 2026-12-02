@@ -348,3 +348,10 @@
     top: -16px;
     z-index: 2;
 }
+
+.wp-app-reporting-preview {
+    max-height: 16rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

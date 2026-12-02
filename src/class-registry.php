@@ -26,6 +26,7 @@ if ( ! defined( 'WP_APP_DIR' ) ) {
 foreach ( [
     'class-openstation.php',
     'class-settings.php',
+    'class-reporting.php',
     'class-pwa.php',
     'class-router.php',
     'class-masterbar.php',

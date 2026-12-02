@@ -1,0 +1,245 @@
+<?php
+
+namespace WpApp;
+
+if ( class_exists( 'WpApp\Reporting' ) ) {
+    return;
+}
+
+/** Opt-in installation reports and separately consented public contributions. */
+class Reporting {
+    const OPTION   = 'wp_app_reporting';
+    const HOOK     = 'wp_app_report_usage';
+    const ENDPOINT = 'https://wpapps.kirk.at/wp-json/wpapps/v1/reports/';
+
+    public static function init() {
+        add_action( 'init', [ __CLASS__, 'schedule' ] );
+        add_action( self::HOOK, [ __CLASS__, 'send' ] );
+        add_action( 'admin_post_wp_app_reporting', [ __CLASS__, 'save' ] );
+    }
+
+    /** IDs describe the app, never its local URL or customized title. */
+    public static function apps() {
+        $ids = [];
+        foreach ( Registry::get_app_metadata() as $app ) {
+            $id = $app['reporting_id'] ?? '';
+            if ( is_string( $id ) && preg_match( '/^[a-z0-9][a-z0-9-]{0,79}$/D', $id ) ) {
+                $ids[] = $id;
+            }
+        }
+        $ids = array_values( array_unique( $ids ) );
+        sort( $ids );
+        return array_slice( $ids, 0, 100 );
+    }
+
+    /** Apps offer public links; callbacks are invoked only for previews or consented reports. */
+    public static function providers() {
+        $providers = apply_filters( 'wp_app_reporting_contributions', [] );
+        $valid     = [];
+        foreach ( is_array( $providers ) ? $providers : [] as $id => $provider ) {
+            if ( is_string( $id ) && preg_match( '/^[a-z0-9][a-z0-9_-]{0,79}$/D', $id ) && is_array( $provider )
+                && in_array( $provider['app'] ?? '', self::apps(), true )
+                && is_string( $provider['label'] ?? null ) && is_string( $provider['description'] ?? null )
+                && is_string( $provider['version'] ?? null ) && is_callable( $provider['callback'] ?? null ) ) {
+                $valid[ $id ] = $provider;
+            }
+        }
+        return $valid;
+    }
+
+    /** Keep the extension protocol deliberately narrow: public titles and HTTP(S) links only. */
+    public static function links( $provider ) {
+        $links = call_user_func( $provider['callback'] );
+        $valid = [];
+        foreach ( is_array( $links ) ? array_slice( $links, 0, 50 ) : [] as $link ) {
+            if ( ! is_array( $link ) || ! is_string( $link['url'] ?? null ) || ! is_string( $link['title'] ?? null ) ) {
+                continue;
+            }
+            $url = esc_url_raw( $link['url'], [ 'https', 'http' ] );
+            if ( ! $url || ! wp_parse_url( $url, PHP_URL_HOST ) || strlen( $url ) > 2048 ) {
+                continue;
+            }
+            $title = mb_substr( sanitize_text_field( $link['title'] ), 0, 200 );
+            if ( '' !== $title && ! wp_parse_url( $url, PHP_URL_USER ) && ! wp_parse_url( $url, PHP_URL_PASS ) ) {
+                $valid[] = [
+					'title' => $title,
+					'url'   => $url,
+				];
+            }
+        }
+        return $valid;
+    }
+
+    public static function payload( $state ) {
+        $payload = [
+			'version'       => 1,
+			'apps'          => self::apps(),
+			'contributions' => [],
+		];
+        foreach ( self::providers() as $id => $provider ) {
+            // Changing the contribution contract requires fresh administrator consent.
+            if ( ( $state['contributions'][ $id ] ?? null ) === $provider['version'] ) {
+                $payload['contributions'][ $id ] = [
+                    'app'   => $provider['app'],
+                    'links' => self::links( $provider ),
+                ];
+            }
+        }
+        return $payload;
+    }
+
+    public static function schedule() {
+        $state = get_option( self::OPTION, [] );
+        if ( ( ! empty( $state['enabled'] ) || ! empty( $state['delete_pending'] ) ) && ! wp_next_scheduled( self::HOOK ) ) {
+            wp_schedule_event( time() + MINUTE_IN_SECONDS, 'hourly', self::HOOK );
+        }
+    }
+
+    public static function send() {
+        $state = get_option( self::OPTION, [] );
+        if ( ( empty( $state['enabled'] ) && empty( $state['delete_pending'] ) ) || time() < ( $state['next_attempt'] ?? 0 ) ) {
+            return;
+        }
+        // Atomic option lock serializes cron, manual refreshes and consent changes.
+        if ( ! add_option( 'wp_app_reporting_lock', time(), '', false ) ) {
+            if ( (int) get_option( 'wp_app_reporting_lock' ) < time() - 300 ) {
+                delete_option( 'wp_app_reporting_lock' );
+            }
+            return;
+        }
+        try {
+            self::transmit( get_option( self::OPTION, [] ) );
+        } finally {
+            delete_option( 'wp_app_reporting_lock' );
+        }
+    }
+
+    private static function transmit( $state ) {
+        $deleting = ! empty( $state['delete_pending'] );
+        if ( empty( $state['id'] ) || empty( $state['token'] ) || ( empty( $state['enabled'] ) && ! $deleting ) ) {
+            return;
+        }
+        try {
+            $body = $deleting ? '' : wp_json_encode( self::payload( $state ) );
+            if ( ! is_string( $body ) || strlen( $body ) > 65536 ) {
+                throw new \RuntimeException( 'Report exceeds the payload limit.' );
+            }
+            $response = wp_remote_request(
+                self::ENDPOINT . $state['id'],
+                [
+                    'method'              => $deleting ? 'DELETE' : 'PUT',
+                    'timeout'             => 15,
+                    'redirection'         => 0,
+                    'limit_response_size' => 4096,
+                    'user-agent'          => 'WPApps-Reporting/1',
+                    'headers'             => [
+						'Authorization' => 'Bearer ' . $state['token'],
+						'Content-Type'  => 'application/json',
+					],
+                    'body'                => $body,
+                ]
+            );
+            $success  = ! is_wp_error( $response ) && ( $deleting ? in_array( wp_remote_retrieve_response_code( $response ), [ 200, 204, 404 ], true ) : 200 === wp_remote_retrieve_response_code( $response ) );
+        } catch ( \Throwable $error ) {
+            $success = false;
+        }
+        $state['last_success'] = $success ? time() : ( $state['last_success'] ?? 0 );
+        $state['failed']       = ! $success;
+        $state['next_attempt'] = time() + ( $success ? WEEK_IN_SECONDS : HOUR_IN_SECONDS );
+        if ( $success && $deleting ) {
+            $state = [
+				'enabled'      => false,
+				'last_success' => time(),
+			];
+            wp_clear_scheduled_hook( self::HOOK );
+        }
+        update_option( self::OPTION, $state, false );
+    }
+
+    /** Separate from navigation settings, whose form is saved asynchronously. */
+    public static function save() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'You cannot change reporting settings.' ), '', [ 'response' => 403 ] );
+        }
+        check_admin_referer( 'wp_app_reporting' );
+        if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+            wp_die( esc_html__( 'A POST request is required.' ), '', [ 'response' => 405 ] );
+        }
+        if ( (int) get_option( 'wp_app_reporting_lock' ) < time() - 300 ) {
+            delete_option( 'wp_app_reporting_lock' );
+        }
+        if ( ! add_option( 'wp_app_reporting_lock', time(), '', false ) ) {
+            wp_die( esc_html__( 'A report is being sent. Please try again shortly.' ), '', [ 'response' => 409 ] );
+        }
+        try {
+            $state  = get_option( self::OPTION, [] );
+            $enable = ! empty( $_POST['enabled'] );
+            if ( $enable ) {
+                $state['id']             = $state['id'] ?? wp_generate_uuid4();
+                $state['token']          = $state['token'] ?? bin2hex( random_bytes( 32 ) );
+                $state['enabled']        = true;
+                $state['delete_pending'] = false;
+                $state['contributions']  = [];
+                $selected                = isset( $_POST['contributions'] ) && is_array( $_POST['contributions'] ) ? wp_unslash( $_POST['contributions'] ) : [];
+                foreach ( self::providers() as $id => $provider ) {
+                    if ( isset( $selected[ $id ] ) && $selected[ $id ] === $provider['version'] ) {
+                        $state['contributions'][ $id ] = $provider['version'];
+                    }
+                }
+            } else {
+                $state['enabled']        = false;
+                $state['contributions']  = [];
+                $state['delete_pending'] = ! empty( $state['id'] );
+            }
+            $state['next_attempt'] = 0;
+            update_option( self::OPTION, $state, false );
+        } finally {
+            delete_option( 'wp_app_reporting_lock' );
+        }
+        self::schedule();
+        self::send();
+        wp_safe_redirect( admin_url( 'options-general.php?page=wp-apps' ) );
+        exit;
+    }
+
+    public static function render_settings() {
+        $state = get_option( self::OPTION, [] );
+        ?>
+        <section class="wp-app-settings-section">
+            <h2><?php echo esc_html__( 'Help show that people use WP Apps' ); ?></h2>
+            <p><?php echo esc_html__( 'Optionally report this installation to wpapps.kirk.at once a week. Counts include reports received within the last 90 days. No site address, user accounts or app content are included in installation counts. The receiving server can see your connection’s IP address.' ); ?></p>
+            <p><?php echo esc_html__( 'Disabling reporting requests removal of your report and any public contributions. Failed requests retry hourly while WP Apps runs. Public contributions are reviewed before publication; changes can take up to a week to reach the catalog, or you can update them here.' ); ?></p>
+            <?php if ( ! empty( $state['delete_pending'] ) ) : ?>
+                <p role="status"><?php echo esc_html__( 'Reporting is off. Removal is pending; it will be retried automatically.' ); ?></p>
+            <?php elseif ( ! empty( $state['failed'] ) ) : ?>
+                <p role="status"><?php echo esc_html__( 'The last request failed. Your saved choices will be retried automatically.' ); ?></p>
+            <?php elseif ( ! empty( $state['last_success'] ) ) : ?>
+                <p><?php echo esc_html( sprintf( /* translators: %s: date and time. */ __( 'Last successful request: %s' ), wp_date( 'Y-m-d H:i', $state['last_success'] ) ) ); ?></p>
+            <?php endif; ?>
+            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-wp-app-reporting-form>
+                <input type="hidden" name="action" value="wp_app_reporting">
+                <input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'wp_app_reporting' ) ); ?>">
+                <p><label><input type="checkbox" name="enabled" value="1" <?php checked( ! empty( $state['enabled'] ) ); ?>> <?php echo esc_html__( 'Include this installation in community counts' ); ?></label></p>
+                <p><?php echo esc_html__( 'App identifiers sent:' ); ?> <code><?php echo esc_html( implode( ', ', self::apps() ) ); ?></code></p>
+                <p><?php echo esc_html__( 'A random installation ID is also sent to update this report without counting it twice.' ); ?></p>
+                <?php foreach ( self::providers() as $id => $provider ) : ?>
+                    <p><label><input type="checkbox" name="contributions[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( $provider['version'] ); ?>" <?php checked( ( $state['contributions'][ $id ] ?? null ) === $provider['version'] ); ?>> <?php echo esc_html( $provider['label'] ); ?></label></p>
+                    <p><?php echo esc_html( $provider['description'] ); ?></p>
+                    <details><summary><?php echo esc_html__( 'Preview public links offered by this app' ); ?></summary>
+                        <?php
+                        try {
+                            $links = self::links( $provider );
+                        } catch ( \Throwable $error ) {
+                            $links = [];
+                            echo '<p>' . esc_html__( 'This app could not prepare its contribution. Please try again later.' ) . '</p>';
+                        }
+                        ?>
+                        <pre class="wp-app-reporting-preview"><?php echo esc_html( wp_json_encode( $links, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) ); ?></pre>
+                    </details>
+                <?php endforeach; ?>
+                <?php submit_button( __( 'Save reporting choices and update now' ), 'secondary', 'submit', true ); ?>
+            </form>
+        </section>
+        <?php
+    }
+}
