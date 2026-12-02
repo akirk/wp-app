@@ -254,8 +254,15 @@ class Reporting {
                 <input type="hidden" name="action" value="wp_app_reporting">
                 <input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'wp_app_reporting' ) ); ?>">
                 <p><label><input type="checkbox" name="enabled" value="1" <?php checked( ! empty( $state['enabled'] ) ); ?>> <?php echo esc_html__( 'Include this installation in community counts' ); ?></label></p>
-                <p><?php echo esc_html__( 'App identifiers sent:' ); ?> <code><?php echo esc_html( implode( ', ', self::apps() ) ); ?></code></p>
-                <p><?php echo esc_html__( 'A random installation ID is also sent to update this report without counting it twice.' ); ?></p>
+                <details class="wp-app-reporting-details">
+                    <summary><?php echo esc_html__( 'App identifiers sent' ); ?></summary>
+                    <ul class="wp-app-reporting-apps">
+                        <?php foreach ( self::apps() as $app_id ) : ?>
+                            <li><?php echo esc_html( $app_id ); ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <p class="description"><?php echo esc_html__( 'A random installation ID is also sent to update this report without counting it twice.' ); ?></p>
+                </details>
                 <?php $providers = self::providers(); ?>
                 <?php if ( $providers ) : ?>
                     <p><?php echo esc_html__( 'Public contributions below are sent only while installation reporting above is enabled.' ); ?></p>
@@ -263,7 +270,7 @@ class Reporting {
                 <?php foreach ( $providers as $id => $provider ) : ?>
                     <p><label><input type="checkbox" name="contributions[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( $provider['version'] ); ?>" <?php checked( ( $state['contributions'][ $id ] ?? null ) === $provider['version'] ); ?>> <?php echo esc_html( $provider['label'] ); ?></label></p>
                     <p><?php echo esc_html( $provider['description'] ); ?></p>
-                    <details><summary><?php echo esc_html__( 'Preview public links offered by this app' ); ?></summary>
+                    <details class="wp-app-reporting-details"><summary><?php echo esc_html__( 'Preview public links offered by this app' ); ?></summary>
                         <?php
                         try {
                             $links = self::links( $provider );

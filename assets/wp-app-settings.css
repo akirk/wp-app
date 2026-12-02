@@ -358,3 +358,22 @@
 .wp-app-reporting-preview li {
     margin-block: 0.75rem;
 }
+
+.wp-app-reporting-details {
+    background: #f6f7f7;
+    border: 1px solid #dcdcde;
+    border-radius: 4px;
+    margin-block: 12px;
+    padding: 12px 16px;
+}
+
+.wp-app-reporting-details > summary {
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.wp-app-reporting-apps {
+    list-style: disc;
+    margin: 12px 0 12px 1.5em;
+    overflow-wrap: anywhere;
+}
