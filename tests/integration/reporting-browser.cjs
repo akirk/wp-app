@@ -13,6 +13,7 @@ const { chromium } = require('playwright');
         await form.getByLabel('Contribute public examples').check();
         await form.getByText('Preview public links offered by this app').click();
         await page.waitForTimeout(1200);
+        if (!(await form.getByLabel('Include this installation in community counts').isChecked()) || !(await form.getByLabel('Contribute public examples').isChecked())) throw new Error('Reporting choices did not remain selected');
         if (writes.length) throw new Error('Reporting choices triggered an automatic form save: ' + writes);
         if (errors.length) throw new Error(errors.join('\n'));
         await form.locator('..').screenshot({ path: '/tmp/reporting-settings-desktop.png' });

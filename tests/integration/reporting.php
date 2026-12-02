@@ -86,10 +86,10 @@ try {
     $assert( false === strpos( $html, 'NEVER REPORT' ) && false !== strpos( $html, 'Public example' ), 'The preview must show public fields without private extension data.' );
     if ( getenv( 'WPAPPS_PREVIEW_PATH' ) ) {
         $head = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
-        foreach ( [ '/wp-includes/css/dashicons.min.css', '/wp-admin/css/colors.min.css', '/wp-admin/css/common.min.css', '/wp-admin/css/forms.min.css', '/wp-includes/css/buttons.min.css', '/wp-content/plugins/wp-app/assets/wp-app-settings.css' ] as $css ) {
+        foreach ( [ '/wp-includes/css/dashicons.min.css', '/wp-includes/css/dist/base-styles/admin-schemes.min.css', '/wp-admin/css/common.min.css', '/wp-admin/css/forms.min.css', '/wp-includes/css/buttons.min.css', '/wp-content/plugins/wp-app/assets/wp-app-settings.css' ] as $css ) {
             $head .= '<link rel="stylesheet" href="' . esc_url( $css ) . '">';
         }
-        file_put_contents( getenv( 'WPAPPS_PREVIEW_PATH' ), $head . '</head><body class="wp-admin wp-core-ui">' . $html . '<script src="/wp-content/plugins/wp-app/assets/wp-app-settings.js"></script></body></html>' );
+        file_put_contents( getenv( 'WPAPPS_PREVIEW_PATH' ), $head . '</head><body class="wp-admin wp-core-ui admin-color-modern">' . $html . '<script src="/wp-content/plugins/wp-app/assets/wp-app-settings.js"></script></body></html>' );
     }
 } finally {
     remove_filter( 'wp_app_reporting_contributions', $register );
