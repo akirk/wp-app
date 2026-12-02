@@ -352,6 +352,9 @@
 .wp-app-reporting-preview {
     max-height: 16rem;
     overflow: auto;
-    white-space: pre-wrap;
     overflow-wrap: anywhere;
+}
+
+.wp-app-reporting-preview li {
+    margin-block: 0.75rem;
 }

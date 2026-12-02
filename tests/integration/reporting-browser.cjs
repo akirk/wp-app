@@ -15,9 +15,9 @@ const { chromium } = require('playwright');
         await page.waitForTimeout(1200);
         if (writes.length) throw new Error('Reporting choices triggered an automatic form save: ' + writes);
         if (errors.length) throw new Error(errors.join('\n'));
-        await form.screenshot({ path: '/tmp/reporting-settings-desktop.png' });
+        await form.locator('..').screenshot({ path: '/tmp/reporting-settings-desktop.png' });
         await page.setViewportSize({ width: 390, height: 844 });
         if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) throw new Error('Settings overflow the mobile viewport');
-        await form.screenshot({ path: '/tmp/reporting-settings-mobile.png' });
+        await form.locator('..').screenshot({ path: '/tmp/reporting-settings-mobile.png' });
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -78,7 +78,7 @@ class Reporting {
 		];
         foreach ( self::providers() as $id => $provider ) {
             // Changing the contribution contract requires fresh administrator consent.
-            if ( true ) {
+            if ( ( $state['contributions'][ $id ] ?? null ) === $provider['version'] ) {
                 $payload['contributions'][ $id ] = [
                     'app'   => $provider['app'],
                     'links' => self::links( $provider ),
@@ -100,18 +100,45 @@ class Reporting {
         if ( ( empty( $state['enabled'] ) && empty( $state['delete_pending'] ) ) || time() < ( $state['next_attempt'] ?? 0 ) ) {
             return;
         }
-        // Atomic option lock serializes cron, manual refreshes and consent changes.
-        if ( ! add_option( 'wp_app_reporting_lock', time(), '', false ) ) {
-            if ( (int) get_option( 'wp_app_reporting_lock' ) < time() - 300 ) {
-                delete_option( 'wp_app_reporting_lock' );
-            }
+        $lock = self::lock();
+        if ( false === $lock ) {
             return;
         }
         try {
             self::transmit( get_option( self::OPTION, [] ) );
         } finally {
-            delete_option( 'wp_app_reporting_lock' );
+            self::unlock( $lock );
         }
+    }
+
+    /** Serialize cron and consent changes; expired workers cannot release another worker's lock. */
+    private static function lock() {
+        $lock = ( time() + 300 ) . ':' . bin2hex( random_bytes( 16 ) );
+        if ( add_option( 'wp_app_reporting_lock', $lock, '', false ) ) {
+            return $lock;
+        }
+        $previous = (string) get_option( 'wp_app_reporting_lock', '' );
+        if ( $previous && (int) $previous < time() ) {
+            self::unlock( $previous );
+            if ( add_option( 'wp_app_reporting_lock', $lock, '', false ) ) {
+                return $lock;
+            }
+        }
+        return false;
+    }
+
+    private static function unlock( $lock ) {
+        global $wpdb;
+        // Compare-and-delete: a stale request must never delete a replacement lock.
+        $wpdb->delete(
+            $wpdb->options,
+            [
+				'option_name'  => 'wp_app_reporting_lock',
+				'option_value' => $lock,
+			]
+        );
+        wp_cache_delete( 'wp_app_reporting_lock', 'options' );
+        wp_cache_delete( 'notoptions', 'options' );
     }
 
     private static function transmit( $state ) {
@@ -165,10 +192,8 @@ class Reporting {
         if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
             wp_die( esc_html__( 'A POST request is required.' ), '', [ 'response' => 405 ] );
         }
-        if ( (int) get_option( 'wp_app_reporting_lock' ) < time() - 300 ) {
-            delete_option( 'wp_app_reporting_lock' );
-        }
-        if ( ! add_option( 'wp_app_reporting_lock', time(), '', false ) ) {
+        $lock = self::lock();
+        if ( false === $lock ) {
             wp_die( esc_html__( 'A report is being sent. Please try again shortly.' ), '', [ 'response' => 409 ] );
         }
         try {
@@ -194,7 +219,7 @@ class Reporting {
             $state['next_attempt'] = 0;
             update_option( self::OPTION, $state, false );
         } finally {
-            delete_option( 'wp_app_reporting_lock' );
+            self::unlock( $lock );
         }
         self::schedule();
         self::send();
@@ -222,7 +247,11 @@ class Reporting {
                 <p><label><input type="checkbox" name="enabled" value="1" <?php checked( ! empty( $state['enabled'] ) ); ?>> <?php echo esc_html__( 'Include this installation in community counts' ); ?></label></p>
                 <p><?php echo esc_html__( 'App identifiers sent:' ); ?> <code><?php echo esc_html( implode( ', ', self::apps() ) ); ?></code></p>
                 <p><?php echo esc_html__( 'A random installation ID is also sent to update this report without counting it twice.' ); ?></p>
-                <?php foreach ( self::providers() as $id => $provider ) : ?>
+                <?php $providers = self::providers(); ?>
+                <?php if ( $providers ) : ?>
+                    <p><?php echo esc_html__( 'Public contributions below are sent only while installation reporting above is enabled.' ); ?></p>
+                <?php endif; ?>
+                <?php foreach ( $providers as $id => $provider ) : ?>
                     <p><label><input type="checkbox" name="contributions[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( $provider['version'] ); ?>" <?php checked( ( $state['contributions'][ $id ] ?? null ) === $provider['version'] ); ?>> <?php echo esc_html( $provider['label'] ); ?></label></p>
                     <p><?php echo esc_html( $provider['description'] ); ?></p>
                     <details><summary><?php echo esc_html__( 'Preview public links offered by this app' ); ?></summary>
@@ -234,7 +263,15 @@ class Reporting {
                             echo '<p>' . esc_html__( 'This app could not prepare its contribution. Please try again later.' ) . '</p>';
                         }
                         ?>
-                        <pre class="wp-app-reporting-preview"><?php echo esc_html( wp_json_encode( $links, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) ); ?></pre>
+                        <?php if ( ! $links ) : ?>
+                            <p><?php echo esc_html__( 'No public links are currently available.' ); ?></p>
+                        <?php else : ?>
+                            <ul class="wp-app-reporting-preview">
+                                <?php foreach ( $links as $link ) : ?>
+                                    <li><a href="<?php echo esc_url( $link['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $link['title'] ); ?></a><br><code><?php echo esc_html( $link['url'] ); ?></code></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
                     </details>
                 <?php endforeach; ?>
                 <?php submit_button( __( 'Save reporting choices and update now' ), 'secondary', 'submit', true ); ?>
