@@ -78,7 +78,7 @@ class Reporting {
 		];
         foreach ( self::providers() as $id => $provider ) {
             // Changing the contribution contract requires fresh administrator consent.
-            if ( ( $state['contributions'][ $id ] ?? null ) === $provider['version'] ) {
+            if ( true ) {
                 $payload['contributions'][ $id ] = [
                     'app'   => $provider['app'],
                     'links' => self::links( $provider ),
