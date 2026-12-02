@@ -238,6 +238,7 @@ class Reporting {
 
     public static function render_settings() {
         $state = get_option( self::OPTION, [] );
+        $apps  = self::apps();
         ?>
         <section class="wp-app-settings-section">
             <h2><?php echo esc_html__( 'Help show that people use WP Apps' ); ?></h2>
@@ -255,9 +256,9 @@ class Reporting {
                 <input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'wp_app_reporting' ) ); ?>">
                 <p><label><input type="checkbox" name="enabled" value="1" <?php checked( ! empty( $state['enabled'] ) ); ?>> <?php echo esc_html__( 'Include this installation in community counts' ); ?></label></p>
                 <details class="wp-app-reporting-details">
-                    <summary><?php echo esc_html__( 'App identifiers sent' ); ?></summary>
+                    <summary><?php echo esc_html( sprintf( /* translators: %d: number of apps. */ __( 'App identifiers sent (%d)' ), count( $apps ) ) ); ?></summary>
                     <ul class="wp-app-reporting-apps">
-                        <?php foreach ( self::apps() as $app_id ) : ?>
+                        <?php foreach ( $apps as $app_id ) : ?>
                             <li><?php echo esc_html( $app_id ); ?></li>
                         <?php endforeach; ?>
                     </ul>
