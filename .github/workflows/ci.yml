@@ -76,6 +76,13 @@ jobs:
           extensions: mysqli, mbstring
           tools: composer, wp-cli
       - run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Ensure WP-CLI is available
+        run: |
+          if ! command -v wp >/dev/null; then
+            curl --fail --location --retry 3 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar --output "$RUNNER_TEMP/wp"
+            chmod +x "$RUNNER_TEMP/wp"
+            echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          fi
       - name: Install disposable WordPress
         run: |
           wp core download --path=/tmp/wordpress
