@@ -13,6 +13,8 @@ $wp_app_package_files = [
     'class-openstation.php',
     'class-registry.php',
     'class-settings.php',
+    'class-reporting.php',
+    'class-reporting-profile.php',
     'class-pwa.php',
     'class-router.php',
     'class-masterbar.php',

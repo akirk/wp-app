@@ -28,6 +28,7 @@ class Settings {
         add_action( 'admin_init', [ __CLASS__, 'register_settings' ] );
         add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue_settings_assets' ] );
 
+        Reporting::init();
         self::$hooks_initialized = true;
     }
 
@@ -95,6 +96,7 @@ class Settings {
 
         if ( function_exists( 'wp_enqueue_script' ) ) {
             wp_enqueue_script( 'jquery-ui-autocomplete' );
+            wp_enqueue_script( 'wp-app-reporting', wp_app_get_asset_url( 'wp-app-reporting.js' ), [], WP_APP_VERSION, true );
             wp_enqueue_script( 'wp-app-settings', wp_app_get_asset_url( 'wp-app-settings.js' ), [ 'jquery-ui-autocomplete' ], WP_APP_VERSION, true );
         }
 
@@ -788,6 +790,7 @@ class Settings {
 
                 <?php submit_button(); ?>
             </form>
+            <?php Reporting::render_settings(); ?>
         </div>
         <?php
     }

@@ -26,6 +26,7 @@ class WpApp {
     private $pwa_config          = null;
     private $wp_app_requirement  = null;
     private $themes;
+    private $reporting_id = null;
 
     public function __construct( $template_directory = '', $url_path = 'app', $config = [] ) {
         // Handle legacy parameter style
@@ -51,6 +52,10 @@ class WpApp {
      * Apply configuration array
      */
     private function apply_config( $config ) {
+
+        if ( isset( $config['reporting_id'] ) ) {
+            $this->reporting_id = (string) $config['reporting_id'];
+        }
 
         // Masterbar configuration
         if ( isset( $config['show_masterbar_for_anonymous'] ) ) {
@@ -312,6 +317,7 @@ class WpApp {
             array_merge(
                 [
                     'name'           => $this->get_launcher_name(),
+                    'reporting_id'   => $this->get_reporting_id(),
                     'url'            => home_url( '/' . $this->router->get_app_path() . '/' ),
                     'launcher'       => $this->launcher,
                     'wp_app_package' => [
@@ -323,6 +329,21 @@ class WpApp {
                 $this->get_my_apps_icon_data()
             )
         );
+    }
+
+    /** Stable catalog slug, independent of the app's local route and display name. */
+    private function get_reporting_id() {
+        if ( null !== $this->reporting_id ) {
+            return $this->reporting_id;
+        }
+        $composer = $this->get_consumer_composer_json();
+        $path     = $composer['path'] ?? $this->template_directory;
+        $root     = defined( 'WP_PLUGIN_DIR' ) ? rtrim( str_replace( '\\', '/', WP_PLUGIN_DIR ), '/' ) . '/' : '';
+        $path     = str_replace( '\\', '/', $path );
+        if ( $root && 0 === strpos( $path, $root ) ) {
+            return explode( '/', substr( $path, strlen( $root ) ) )[0];
+        }
+        return '';
     }
 
     /**

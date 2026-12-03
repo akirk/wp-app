@@ -348,3 +348,98 @@
     top: -16px;
     z-index: 2;
 }
+
+.wp-app-reporting-preview {
+    max-height: 16rem;
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+
+.wp-app-reporting-preview li {
+    margin-block: 0.75rem;
+}
+
+.wp-app-reporting-details {
+    background: #f6f7f7;
+    border: 1px solid #dcdcde;
+    border-radius: 4px;
+    margin-block: 12px;
+    padding: 12px 16px;
+}
+
+.wp-app-reporting-details > summary {
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.wp-app-reporting-apps {
+    list-style: disc;
+    margin: 12px 0 12px 1.5em;
+    overflow-wrap: anywhere;
+}
+
+.wp-app-reporting-section {
+    max-width: 760px;
+}
+
+.wp-app-reporting-info {
+    color: #646970;
+    margin-block: 8px;
+}
+
+.wp-app-reporting-info > summary {
+    cursor: pointer;
+    width: fit-content;
+}
+
+.wp-app-profile-card {
+    align-items: flex-start;
+    background: #f6f7f7;
+    border: 1px solid #dcdcde;
+    border-radius: 6px;
+    display: flex;
+    gap: 12px;
+    margin-block: 16px;
+    padding: 16px;
+}
+
+.wp-app-profile-avatar {
+    align-items: center;
+    aspect-ratio: 1;
+    background: #e7eee9;
+    border-radius: 50%;
+    color: #274c3c;
+    display: flex;
+    flex: 0 0 48px;
+    height: 48px;
+    justify-content: center;
+    overflow: hidden;
+    width: 48px;
+}
+
+.wp-app-profile-avatar > img {
+    border-radius: inherit;
+    display: block;
+    height: 100%;
+    object-fit: cover;
+    width: 100%;
+}
+
+.wp-app-profile-copy {
+    flex: 1;
+    min-width: 0;
+}
+
+.wp-app-profile-copy > p {
+    margin: 4px 0 8px;
+}
+
+.wp-app-profile-copy [data-profile-site],
+.wp-app-profile-copy [data-profile-no-site] {
+    color: #646970;
+    overflow-wrap: anywhere;
+}
+
+.wp-app-profile-address {
+    overflow-wrap: anywhere;
+}

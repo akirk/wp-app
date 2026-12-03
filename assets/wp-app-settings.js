@@ -251,6 +251,7 @@
             if (event.target.matches('input[type="text"][data-wp-app-setting]')) changed();
         });
         root.addEventListener('change', function (event) {
+            if (event.target.closest('[data-wp-app-reporting-form]')) return;
             if (event.target.matches('[data-add-pin]')) {
                 const model = models.find(item => item.path === event.target.value);
                 if (model) { model.fields.pin_to_desktop.checked = true; changed(); }

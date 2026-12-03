@@ -54,3 +54,57 @@ jobs:
 
       - name: Run coding standards
         run: composer phpcs
+
+  reporting-contract:
+    name: Reporting contract and settings browser
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: wordpress
+          MYSQL_DATABASE: wordpress
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pwordpress"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli, mbstring
+          tools: composer, wp-cli
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Ensure WP-CLI is available
+        run: |
+          if ! command -v wp >/dev/null; then
+            curl --fail --location --retry 3 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar --output "$RUNNER_TEMP/wp"
+            chmod +x "$RUNNER_TEMP/wp"
+            echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          fi
+      - name: Install disposable WordPress
+        run: |
+          wp core download --path=/tmp/wordpress
+          wp config create --path=/tmp/wordpress --dbname=wordpress --dbuser=root --dbpass=wordpress --dbhost=127.0.0.1
+          wp core install --path=/tmp/wordpress --url=http://localhost:8888 --title=Reporting --admin_user=admin --admin_password=isolated-test-password --admin_email=admin@example.org --skip-email
+          ln -s "$GITHUB_WORKSPACE" /tmp/wordpress/wp-content/plugins/wp-app
+      - name: Exercise consent and public contribution contract
+        env:
+          WPAPPS_ISOLATED_TESTS: '1'
+          WPAPPS_PREVIEW_PATH: /tmp/wordpress/reporting-preview.html
+        run: wp --path=/tmp/wordpress --user=admin eval-file "$GITHUB_WORKSPACE/tests/integration/reporting.php"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Check reporting settings in desktop and mobile browsers
+        run: |
+          npm install --prefix /tmp/reporting-browser --ignore-scripts --no-audit --no-fund playwright
+          /tmp/reporting-browser/node_modules/.bin/playwright install chromium
+          php -S localhost:8888 -t /tmp/wordpress > /tmp/reporting-preview-server.log 2>&1 &
+          NODE_PATH=/tmp/reporting-browser/node_modules node tests/integration/reporting-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reporting-settings-preview
+          path: /tmp/reporting-settings-*.png
