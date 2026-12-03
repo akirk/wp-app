@@ -56,7 +56,7 @@ class Reporting {
     }
 
     /** Keep the extension protocol deliberately narrow: public titles and HTTP(S) links only. */
-    public static function links( $provider ) {
+    public static function links( $provider, $preview = false ) {
         $links = call_user_func( $provider['callback'] );
         $valid = [];
         foreach ( is_array( $links ) ? array_slice( $links, 0, 50 ) : [] as $link ) {
@@ -73,6 +73,9 @@ class Reporting {
 					'title' => $title,
 					'url'   => $url,
 				];
+                if ( $preview && isset( $link['item_count'] ) && is_int( $link['item_count'] ) && $link['item_count'] >= 0 ) {
+                    $valid[ count( $valid ) - 1 ]['item_count'] = $link['item_count'];
+                }
             }
         }
         return $valid;
@@ -320,7 +323,7 @@ class Reporting {
                         <p><?php echo esc_html( $provider['description'] ); ?></p>
                         <?php
                         try {
-                            $links = self::links( $provider );
+                            $links = self::links( $provider, true );
                         } catch ( \Throwable $error ) {
                             $links = [];
                             echo '<p>' . esc_html__( 'This app could not prepare its contribution. Please try again later.' ) . '</p>';
@@ -331,7 +334,7 @@ class Reporting {
                         <?php else : ?>
                             <ul class="wp-app-reporting-preview">
                                 <?php foreach ( $links as $link ) : ?>
-                                    <li><a href="<?php echo esc_url( $link['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $link['title'] ); ?></a><br><code><?php echo esc_html( $link['url'] ); ?></code></li>
+                                    <li><a href="<?php echo esc_url( $link['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $link['title'] ); ?></a><?php if ( isset( $link['item_count'] ) ) : ?><br><span><?php printf( esc_html( _n( '%s shared item', '%s shared items', $link['item_count'] ) ), esc_html( number_format_i18n( $link['item_count'] ) ) ); ?></span><?php endif; ?></li>
                                 <?php endforeach; ?>
                             </ul>
                         <?php endif; ?>
