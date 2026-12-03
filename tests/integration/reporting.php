@@ -9,6 +9,7 @@ if ( '1' !== getenv( 'WPAPPS_ISOLATED_TESTS' ) ) {
     throw new RuntimeException( 'Requires WPAPPS_ISOLATED_TESTS=1 and a disposable WordPress database.' );
 }
 require_once dirname( __DIR__, 2 ) . '/vendor/autoload.php';
+wp_register_plugin_realpath( WP_PLUGIN_DIR . '/wp-app/composer.json' );
 // Exercise the real network off-switch without permitting accidental live submissions.
 define( 'WP_HTTP_BLOCK_EXTERNAL', true );
 require_once ABSPATH . 'wp-admin/includes/user.php';
@@ -88,7 +89,13 @@ try {
     $expected_profile = [
 		'id'         => $profile_id,
 		'name'       => 'Public Person',
-		'avatar_url' => get_avatar_url( $profile_user, [ 'size' => 96 ] ),
+		'avatar_url' => get_avatar_url(
+            $profile_user,
+            [
+				'size'    => 96,
+				'default' => '404',
+			]
+        ),
 		'site_url'   => '',
 	];
     $assert( [ $expected_profile ] === WpApp\Reporting::payload( $profile_state )['profiles'], 'Submit exactly the previewed public fields, with no site link unless selected.' );

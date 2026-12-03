@@ -12,7 +12,16 @@ class ReportingProfile {
     public static function candidate( $user ) {
         return [
             'name'       => mb_substr( sanitize_text_field( $user->display_name ), 0, 80 ),
-            'avatar_url' => esc_url_raw( get_avatar_url( $user->ID, [ 'size' => 96 ] ), [ 'https', 'http' ] ),
+            'avatar_url' => esc_url_raw(
+                get_avatar_url(
+                    $user->ID,
+                    [
+						'size'    => 96,
+						'default' => '404',
+					]
+                ),
+                [ 'https', 'http' ]
+            ),
             'site_url'   => esc_url_raw( home_url( '/' ), [ 'https', 'http' ] ),
         ];
     }
@@ -95,11 +104,7 @@ class ReportingProfile {
             <input type="hidden" name="profile_snapshot" value="<?php echo esc_attr( self::snapshot( $profile, (int) $user->ID ) ); ?>">
             <div class="wp-app-profile-card">
                 <span class="wp-app-profile-avatar">
-                    <?php if ( $profile['avatar_url'] ) : ?>
-                        <img src="<?php echo esc_url( $profile['avatar_url'] ); ?>" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer">
-                    <?php else : ?>
-                        <span class="wp-app-profile-initial" aria-hidden="true"><?php echo esc_html( mb_substr( $profile['name'], 0, 1 ) ); ?></span>
-                    <?php endif; ?>
+                    <img src="<?php echo esc_url( $profile['avatar_url'] ? $profile['avatar_url'] : wp_app_get_asset_url( 'wp-app-profile-placeholder.svg' ) ); ?>" data-fallback-src="<?php echo esc_url( wp_app_get_asset_url( 'wp-app-profile-placeholder.svg' ) ); ?>" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer">
                 </span>
                 <div class="wp-app-profile-copy">
                     <strong data-profile-name <?php echo ! empty( $saved['site_url'] ) ? 'hidden' : ''; ?>><?php echo esc_html( $profile['name'] ); ?></strong>

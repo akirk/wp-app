@@ -1,5 +1,16 @@
 (() => {
+    function fallback(image) {
+        if (!image.matches('.wp-app-profile-avatar img[data-fallback-src]') || image.dataset.fallbackUsed) return;
+        image.dataset.fallbackUsed = '1';
+        image.src = image.dataset.fallbackSrc;
+    }
+    document.addEventListener('error', event => {
+        if (event.target instanceof HTMLImageElement) fallback(event.target);
+    }, true);
     function initialize() {
+        document.querySelectorAll('.wp-app-profile-avatar img[data-fallback-src]').forEach(image => {
+            if (image.complete && !image.naturalWidth) fallback(image);
+        });
         document.querySelectorAll('[data-reporting-profile]').forEach(root => {
             const enabled = root.querySelector('[data-profile-enabled]');
             const fields = root.querySelector('[data-profile-fields]');
