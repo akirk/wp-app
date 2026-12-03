@@ -61,7 +61,7 @@ class ReportingProfile {
 
     public static function profiles( $state ) {
         $profiles = [];
-        if ( empty( $state['enabled'] ) ) {
+        if ( ! Reporting::allowed() || empty( $state['enabled'] ) ) {
             return $profiles;
         }
         foreach ( $state['profiles'] ?? [] as $user_id => $profile ) {
@@ -80,7 +80,7 @@ class ReportingProfile {
     }
 
     public static function render_settings( $state ) {
-        if ( ! function_exists( 'wp_get_current_user' ) ) {
+        if ( ! Reporting::allowed() || ! function_exists( 'wp_get_current_user' ) ) {
             return;
         }
         $user = wp_get_current_user();
@@ -100,6 +100,8 @@ class ReportingProfile {
                 <div class="wp-app-profile-card">
                     <?php if ( $profile['avatar_url'] ) : ?>
                         <img src="<?php echo esc_url( $profile['avatar_url'] ); ?>" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer">
+                    <?php else : ?>
+                        <span class="wp-app-profile-initial" aria-hidden="true"><?php echo esc_html( mb_substr( $profile['name'], 0, 1 ) ); ?></span>
                     <?php endif; ?>
                     <div>
                         <strong data-profile-name><?php echo esc_html( $profile['name'] ); ?></strong>

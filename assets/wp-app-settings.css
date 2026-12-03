@@ -403,3 +403,14 @@
 .wp-app-profile-address {
     overflow-wrap: anywhere;
 }
+
+.wp-app-profile-initial {
+    align-items: center;
+    background: #e7eee9;
+    border-radius: 50%;
+    color: #274c3c;
+    display: flex;
+    flex: 0 0 48px;
+    height: 48px;
+    justify-content: center;
+}

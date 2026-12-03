@@ -20,7 +20,7 @@ class Reporting {
 
     /** A site policy can suppress every reporting offer and all reporting network activity. */
     public static function allowed() {
-        return true;
+        return (bool) apply_filters( 'wp_app_reporting_allowed', true );
     }
 
     /** IDs describe the app, never its local URL or customized title. */

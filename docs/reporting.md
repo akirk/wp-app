@@ -55,7 +55,7 @@ Keep the provider key stable and increase its string `version` whenever the mean
 
 The companion WP Apps Catalog change creates separate installation and contribution tables. Replacements and withdrawals are authenticated and transactional. Unknown callers cannot overwrite an existing report without its credential. New or changed title/URL pairs are pending; catalog administrators approve or reject them under **Tools → WP Apps Contributions**. Unchanged links retain their moderation decision. Removing a link deletes its approval record, so reintroducing it requires review.
 
-Only recent reports count; only approved links from recent reports are public. The app directory shows the total number of participating installations, and each app page/card shows its count. App pages can show approved links under **From the community**. Zero counts are hidden. The endpoint does not fetch submitted URLs, and moderation does not imply verified ownership. Administrators must inspect sharing intent and destinations before approving.
+Only recent reports count; only approved links from recent reports are public. The app directory and each app page/card show approved public profiles as an avatar stack. Private installation counts are retained by the receiver without being printed as public prose. App pages can show approved links under **From the community**. Zero counts are hidden. The endpoint does not fetch submitted URLs, and moderation does not imply verified ownership. Administrators must inspect sharing intent and destinations before approving.
 
 Do not enable client reporting before deploying the companion receiver. Until then, saved opt-ins will show a failed request and retry later.
 
