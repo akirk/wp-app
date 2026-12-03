@@ -96,6 +96,7 @@ class Settings {
 
         if ( function_exists( 'wp_enqueue_script' ) ) {
             wp_enqueue_script( 'jquery-ui-autocomplete' );
+            wp_enqueue_script( 'wp-app-reporting', wp_app_get_asset_url( 'wp-app-reporting.js' ), [], WP_APP_VERSION, true );
             wp_enqueue_script( 'wp-app-settings', wp_app_get_asset_url( 'wp-app-settings.js' ), [ 'jquery-ui-autocomplete' ], WP_APP_VERSION, true );
         }
 

@@ -23,6 +23,7 @@
             "src/class-registry.php",
             "src/class-settings.php",
             "src/class-reporting.php",
+            "src/class-reporting-profile.php",
             "src/class-pwa.php",
             "src/class-router.php",
             "src/class-masterbar.php",

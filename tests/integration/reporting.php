@@ -9,6 +9,9 @@ if ( '1' !== getenv( 'WPAPPS_ISOLATED_TESTS' ) ) {
     throw new RuntimeException( 'Requires WPAPPS_ISOLATED_TESTS=1 and a disposable WordPress database.' );
 }
 require_once dirname( __DIR__, 2 ) . '/vendor/autoload.php';
+// Exercise the real network off-switch without permitting accidental live submissions.
+define( 'WP_HTTP_BLOCK_EXTERNAL', true );
+require_once ABSPATH . 'wp-admin/includes/user.php';
 
 $checks = 0;
 $assert = static function ( $condition, $message ) use ( &$checks ) {
@@ -69,6 +72,65 @@ try {
 	];
     $assert( $expected === WpApp\Reporting::payload( [ 'contributions' => [ 'example-links' => '1' ] ] )['contributions'], 'Consented contributions must contain only public title and URL fields.' );
     $assert( false === get_option( WpApp\Reporting::OPTION ), 'Preparing previews must not enable reporting or create credentials.' );
+    $profile_user     = wp_insert_user(
+        [
+			'user_login'   => 'private-login',
+            'user_pass'    => 'isolated-profile-test-password',
+			'user_email'   => 'private@example.test',
+			'display_name' => 'Public Person',
+			'role'         => 'administrator',
+		]
+    );
+    $candidate        = WpApp\ReportingProfile::candidate( get_userdata( $profile_user ) );
+    $snapshot         = WpApp\ReportingProfile::snapshot( $candidate, $profile_user );
+    $profile_state    = WpApp\ReportingProfile::update_state( [ 'enabled' => true ], $profile_user, true, false, $snapshot );
+    $profile_id       = $profile_state['profiles'][ $profile_user ]['id'];
+    $expected_profile = [
+		'id'         => $profile_id,
+		'name'       => 'Public Person',
+		'avatar_url' => get_avatar_url( $profile_user, [ 'size' => 96 ] ),
+		'site_url'   => '',
+	];
+    $assert( [ $expected_profile ] === WpApp\Reporting::payload( $profile_state )['profiles'], 'Submit exactly the previewed public fields, with no site link unless selected.' );
+    wp_update_user(
+        [
+			'ID'           => $profile_user,
+			'display_name' => 'Unreviewed new name',
+		]
+    );
+    $assert( [ $expected_profile ] === WpApp\Reporting::payload( $profile_state )['profiles'], 'Later account changes must not silently replace the submitted preview.' );
+    $linked_state                 = WpApp\ReportingProfile::update_state( $profile_state, $profile_user, true, true, $snapshot );
+    $expected_profile['site_url'] = home_url( '/' );
+    $assert( [ $expected_profile ] === WpApp\Reporting::payload( $linked_state )['profiles'], 'Link consent must add only the exact previewed site URL and preserve profile identity.' );
+    $forged = WpApp\ReportingProfile::update_state( $profile_state, $profile_user, true, true, $snapshot . 'x' );
+    $assert( is_wp_error( $forged ) && 'profile_preview' === $forged->get_error_code(), 'Tampered previews must not authorize public identities.' );
+    $other_person = WpApp\ReportingProfile::update_state( $profile_state, get_current_user_id(), true, false, $snapshot );
+    $assert( is_wp_error( $other_person ) && 'profile_preview' === $other_person->get_error_code(), 'A preview cannot authorize sharing on another person’s behalf.' );
+    $withdrawn = WpApp\ReportingProfile::update_state( $profile_state, $profile_user, false, false, '' );
+    $assert( ! isset( WpApp\Reporting::payload( $withdrawn )['profiles'] ), 'Withdrawing profile consent must omit the profile while preserving private installation reporting.' );
+    wp_delete_user( $profile_user );
+
+    $blocked_state = [
+		'enabled' => true,
+		'id'      => wp_generate_uuid4(),
+		'token'   => str_repeat( 'a', 64 ),
+	];
+    update_option( WpApp\Reporting::OPTION, $blocked_state, false );
+    wp_schedule_event( time(), 'hourly', WpApp\Reporting::HOOK );
+    add_filter( 'wp_app_reporting_allowed', '__return_false' );
+    try {
+        WpApp\Reporting::schedule();
+        WpApp\Reporting::send();
+        ob_start();
+        WpApp\Reporting::render_settings();
+        $disabled_html = ob_get_clean();
+        $assert( '' === $disabled_html && [] === WpApp\Reporting::providers() && [] === WpApp\Reporting::payload( $profile_state ), 'Site policy must suppress offers, profile data and contribution callbacks.' );
+        $assert( false === wp_next_scheduled( WpApp\Reporting::HOOK ), 'Disabling reporting must cancel its scheduled task.' );
+        $assert( $blocked_state === get_option( WpApp\Reporting::OPTION ), 'A disabled sender must not attempt a request or alter the saved reporting state.' );
+    } finally {
+        remove_filter( 'wp_app_reporting_allowed', '__return_false' );
+        delete_option( WpApp\Reporting::OPTION );
+    }
     // Missing credentials intentionally prevent transmission while exercising the real option lock.
     update_option( WpApp\Reporting::OPTION, [ 'enabled' => true ], false );
     $active_lock = ( time() + 300 ) . ':another-worker';
@@ -89,7 +151,7 @@ try {
         foreach ( [ '/wp-includes/css/dashicons.min.css', '/wp-includes/css/dist/base-styles/admin-schemes.min.css', '/wp-admin/css/common.min.css', '/wp-admin/css/forms.min.css', '/wp-includes/css/buttons.min.css', '/wp-content/plugins/wp-app/assets/wp-app-settings.css' ] as $css ) {
             $head .= '<link rel="stylesheet" href="' . esc_url( $css ) . '">';
         }
-        file_put_contents( getenv( 'WPAPPS_PREVIEW_PATH' ), $head . '</head><body class="wp-admin wp-core-ui admin-color-modern">' . $html . '<script src="/wp-content/plugins/wp-app/assets/wp-app-settings.js"></script></body></html>' );
+        file_put_contents( getenv( 'WPAPPS_PREVIEW_PATH' ), $head . '</head><body class="wp-admin wp-core-ui admin-color-modern">' . $html . '<script src="/wp-content/plugins/wp-app/assets/wp-app-settings.js"></script><script src="/wp-content/plugins/wp-app/assets/wp-app-reporting.js"></script></body></html>' );
     }
 } finally {
     remove_filter( 'wp_app_reporting_contributions', $register );

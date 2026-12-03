@@ -377,3 +377,29 @@
     margin: 12px 0 12px 1.5em;
     overflow-wrap: anywhere;
 }
+
+.wp-app-profile-card {
+    align-items: center;
+    display: flex;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid #dcdcde;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.wp-app-profile-card img {
+    border-radius: 50%;
+    flex: 0 0 48px;
+    object-fit: cover;
+}
+
+.wp-app-profile-card p {
+    color: #646970;
+    margin: 4px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.wp-app-profile-address {
+    overflow-wrap: anywhere;
+}

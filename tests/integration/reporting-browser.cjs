@@ -12,6 +12,12 @@ const { chromium } = require('playwright');
         const form = page.locator('[data-wp-app-reporting-form]');
         await form.getByLabel('Include this installation in community counts').check();
         await form.getByLabel('Contribute public examples').check();
+        await form.getByLabel('Allow wpapps.kirk.at to show my profile').check();
+        const preview = form.locator('.wp-app-profile-card');
+        if (!(await preview.isVisible()) || !(await form.locator('[data-profile-no-site]').isVisible())) throw new Error('Public profile preview must show the exact name/avatar without a site link by default');
+        await form.getByLabel('Link my profile to this site').check();
+        if (!(await preview.locator('[data-profile-link]').isVisible()) || !(await preview.locator('[data-profile-site]').isVisible())) throw new Error('Optional site link must be visible in the preview when submitted');
+
         await form.getByText('Preview public links offered by this app').click();
         await page.waitForTimeout(1200);
         if (!(await form.getByLabel('Include this installation in community counts').isChecked()) || !(await form.getByLabel('Contribute public examples').isChecked())) throw new Error('Reporting choices did not remain selected');

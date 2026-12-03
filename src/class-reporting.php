@@ -18,6 +18,11 @@ class Reporting {
         add_action( 'admin_post_wp_app_reporting', [ __CLASS__, 'save' ] );
     }
 
+    /** A site policy can suppress every reporting offer and all reporting network activity. */
+    public static function allowed() {
+        return (bool) apply_filters( 'wp_app_reporting_allowed', true );
+    }
+
     /** IDs describe the app, never its local URL or customized title. */
     public static function apps() {
         $ids = [];
@@ -34,6 +39,9 @@ class Reporting {
 
     /** Apps offer public links; callbacks are invoked only for previews or consented reports. */
     public static function providers() {
+        if ( ! self::allowed() ) {
+            return [];
+        }
         $providers = apply_filters( 'wp_app_reporting_contributions', [] );
         $valid     = [];
         foreach ( is_array( $providers ) ? $providers : [] as $id => $provider ) {
@@ -71,6 +79,9 @@ class Reporting {
     }
 
     public static function payload( $state ) {
+        if ( ! self::allowed() ) {
+            return [];
+        }
         $payload = [
 			'version'       => 1,
 			'apps'          => self::apps(),
@@ -85,10 +96,20 @@ class Reporting {
                 ];
             }
         }
+        $profiles = ReportingProfile::profiles( $state );
+        if ( $profiles ) {
+            $payload['profiles'] = $profiles;
+        }
         return $payload;
     }
 
     public static function schedule() {
+        if ( ! self::allowed() ) {
+            if ( wp_next_scheduled( self::HOOK ) ) {
+                wp_clear_scheduled_hook( self::HOOK );
+            }
+            return;
+        }
         $state = get_option( self::OPTION, [] );
         if ( ( ! empty( $state['enabled'] ) || ! empty( $state['delete_pending'] ) ) && ! wp_next_scheduled( self::HOOK ) ) {
             wp_schedule_event( time() + MINUTE_IN_SECONDS, 'hourly', self::HOOK );
@@ -96,6 +117,9 @@ class Reporting {
     }
 
     public static function send() {
+        if ( ! self::allowed() ) {
+            return;
+        }
         $state = get_option( self::OPTION, [] );
         if ( ( empty( $state['enabled'] ) && empty( $state['delete_pending'] ) ) || time() < ( $state['next_attempt'] ?? 0 ) ) {
             return;
@@ -148,7 +172,7 @@ class Reporting {
         }
         try {
             $body = $deleting ? '' : wp_json_encode( self::payload( $state ) );
-            if ( ! is_string( $body ) || strlen( $body ) > 65536 ) {
+            if ( ! is_string( $body ) || strlen( $body ) > 262144 ) {
                 throw new \RuntimeException( 'Report exceeds the payload limit.' );
             }
             $response = wp_remote_request(
@@ -194,6 +218,9 @@ class Reporting {
 
     /** Separate from navigation settings, whose form is saved asynchronously. */
     public static function save() {
+        if ( ! self::allowed() ) {
+            wp_die( esc_html__( 'Reporting has been disabled by this site.' ), '', [ 'response' => 403 ] );
+        }
         if ( ! current_user_can( 'manage_options' ) ) {
             wp_die( esc_html__( 'You cannot change reporting settings.' ), '', [ 'response' => 403 ] );
         }
@@ -222,8 +249,15 @@ class Reporting {
                 }
             } else {
                 $state['enabled']        = false;
+                $state['profiles']       = [];
                 $state['contributions']  = [];
                 $state['delete_pending'] = ! empty( $state['id'] );
+            }
+            if ( $enable ) {
+                $state = ReportingProfile::update_state( $state, get_current_user_id(), ! empty( $_POST['profile_enabled'] ), ! empty( $_POST['profile_link'] ), sanitize_text_field( wp_unslash( $_POST['profile_snapshot'] ?? '' ) ) );
+                if ( is_wp_error( $state ) ) {
+                    wp_die( esc_html( $state->get_error_message() ), '', [ 'response' => 400 ] );
+                }
             }
             $state['next_attempt'] = 0;
             update_option( self::OPTION, $state, false );
@@ -237,6 +271,9 @@ class Reporting {
     }
 
     public static function render_settings() {
+        if ( ! self::allowed() ) {
+            return;
+        }
         $state = get_option( self::OPTION, [] );
         $apps  = self::apps();
         ?>
@@ -274,6 +311,7 @@ class Reporting {
                     </ul>
                     <p class="description"><?php echo esc_html__( 'A random installation ID is also sent to update this report without counting it twice.' ); ?></p>
                 </details>
+                <?php ReportingProfile::render_settings( $state ); ?>
                 <?php $providers = self::providers(); ?>
                 <?php if ( $providers ) : ?>
                     <p><?php echo esc_html__( 'Public contributions below are sent only while installation reporting above is enabled.' ); ?></p>

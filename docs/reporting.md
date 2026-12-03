@@ -47,7 +47,7 @@ add_filter( 'wp_app_reporting_contributions', static function ( $providers ) {
 } );
 ```
 
-Return an array of `['title' => 'Public coins', 'url' => 'https://example.org/collectibles/coins/']`. Only titles and HTTP(S) URLs are retained; all other fields are discarded. Contributions are limited to the first 50 links per provider and a total 64 KiB report. Return a deterministic order so previews and reports agree. Do not return private or unlisted links, raw posts, owner details, or data requiring the current user's permissions to read. A callback failure aborts the update and preserves the previous remote report for retry.
+Return an array of `['title' => 'Public coins', 'url' => 'https://example.org/collectibles/coins/']`. Only titles and HTTP(S) URLs are retained; all other fields are discarded. Contributions are limited to the first 50 links per provider and a total 256 KiB report. Return a deterministic order so previews and reports agree. Do not return private or unlisted links, raw posts, owner details, or data requiring the current user's permissions to read. A callback failure aborts the update and preserves the previous remote report for retry.
 
 Keep the provider key stable and increase its string `version` whenever the meaning, source, or scope of contributed data changes. Old consent will then no longer authorize that provider; the administrator must explicitly select it again. Callbacks disappearing or consent being unchecked remove their previous links on the next successful report. Disabling installation reporting also disables all public contributions.
 
@@ -58,3 +58,21 @@ The companion WP Apps Catalog change creates separate installation and contribut
 Only recent reports count; only approved links from recent reports are public. The app directory shows the total number of participating installations, and each app page/card shows its count. App pages can show approved links under **From the community**. Zero counts are hidden. The endpoint does not fetch submitted URLs, and moderation does not imply verified ownership. Administrators must inspect sharing intent and destinations before approving.
 
 Do not enable client reporting before deploying the companion receiver. Until then, saved opt-ins will show a failed request and retry later.
+
+## Public profiles and the exact submission preview
+
+Administrators can separately opt in to sharing their own display name and existing avatar image URL, plus an optional link to the site's home page. The settings show the exact display name, image, avatar address and optional site URL before saving. A signed, expiring preview binds those fields to the consenting person; other administrators cannot reuse it to consent on their behalf. The saved snapshot is used for later reports. A later account-name or avatar-address change is not automatically substituted: review the updated preview and save again. Account IDs, login names and email addresses are not included in the public profile payload. Avatar addresses may be hosted by Gravatar and can themselves include an email hash; the address is visible in the preview.
+
+Each administrator's consent is independent. A report can contain up to 20 profiles; the extended report limit is 256 KiB. Withdrawing one profile removes it from the next successful report. Disabling installation reporting withdraws all profiles from that installation. Deleted WordPress accounts cease contributing profiles.
+
+The catalog shows approved profiles as an overlapping avatar row, with names on hover or keyboard focus and a disclosure for additional profiles. Site links exist only when their owner opted in. Private reports do not become public avatar placeholders, and the previous installation-count sentence is no longer displayed. The catalog keeps Pending, Approved and Hidden moderation states. Changes to approved names or avatar addresses require review; Hidden remains hidden through future edits and reports. The receiver never fetches avatar URLs itself; browsers load the submitted images without a referrer. A profile is permission to consider a listing, not a guarantee of publication.
+
+## Disable reporting and all offers site-wide
+
+A plugin or mu-plugin can completely suppress reporting:
+
+```php
+add_filter( 'wp_app_reporting_allowed', '__return_false' );
+```
+
+This hides the reporting section and opt-in prompts, suppresses payloads and contribution offers, clears the reporting cron task, rejects reporting-settings submissions, and stops all reporting network activity, including queued withdrawals. Saved consent is retained and can resume when the filter permits reporting again. To remove an existing remote report immediately, withdraw it successfully before applying the filter; otherwise the receiver excludes and expires it after 90 days without updates.
