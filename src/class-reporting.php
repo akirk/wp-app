@@ -258,14 +258,17 @@ class Reporting {
             }
             if ( $enable ) {
                 $state = ReportingProfile::update_state( $state, get_current_user_id(), ! empty( $_POST['profile_enabled'] ), ! empty( $_POST['profile_link'] ), sanitize_text_field( wp_unslash( $_POST['profile_snapshot'] ?? '' ) ) );
-                if ( is_wp_error( $state ) ) {
-                    wp_die( esc_html( $state->get_error_message() ), '', [ 'response' => 400 ] );
-                }
             }
-            $state['next_attempt'] = 0;
-            update_option( self::OPTION, $state, false );
+            if ( ! is_wp_error( $state ) ) {
+                $state['next_attempt'] = 0;
+                update_option( self::OPTION, $state, false );
+            }
         } finally {
             self::unlock( $lock );
+        }
+        // wp_die() exits without running finally, so respond only after releasing the lock.
+        if ( is_wp_error( $state ) ) {
+            wp_die( esc_html( $state->get_error_message() ), '', [ 'response' => 400 ] );
         }
         self::schedule();
         self::send();
@@ -334,7 +337,17 @@ class Reporting {
                         <?php else : ?>
                             <ul class="wp-app-reporting-preview">
                                 <?php foreach ( $links as $link ) : ?>
-                                    <li><a href="<?php echo esc_url( $link['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $link['title'] ); ?></a><?php if ( isset( $link['item_count'] ) ) : ?><br><span><?php printf( esc_html( _n( '%s shared item', '%s shared items', $link['item_count'] ) ), esc_html( number_format_i18n( $link['item_count'] ) ) ); ?></span><?php endif; ?></li>
+                                    <li>
+                                        <a href="<?php echo esc_url( $link['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $link['title'] ); ?></a>
+                                        <?php if ( isset( $link['item_count'] ) ) : ?>
+                                            <br><span>
+                                            <?php
+                                            /* translators: %s: number of shared items. */
+                                            printf( esc_html( _n( '%s shared item', '%s shared items', $link['item_count'] ) ), esc_html( number_format_i18n( $link['item_count'] ) ) );
+                                            ?>
+                                            </span>
+                                        <?php endif; ?>
+                                    </li>
                                 <?php endforeach; ?>
                             </ul>
                         <?php endif; ?>
