@@ -277,18 +277,17 @@ class Reporting {
         $state = get_option( self::OPTION, [] );
         $apps  = self::apps();
         ?>
-        <details class="wp-app-settings-section">
+        <details class="wp-app-settings-section wp-app-reporting-section">
             <summary><h2><?php echo esc_html__( 'Help show that people use WP Apps' ); ?></h2></summary>
             <p>
                 <?php
                 printf(
                     /* translators: %s: link to the WP Apps website. */
-                    esc_html__( 'Optionally report this installation to %s once a week. Counts include reports received within the last 90 days. No site address, user accounts or app content are included in installation counts. The receiving server can see your connection’s IP address.' ),
+                    esc_html__( 'Help others discover WP Apps on %s. Share app usage privately, with an optional public profile and links.' ),
                     '<a href="' . esc_url( 'https://wpapps.kirk.at/' ) . '">wpapps.kirk.at</a>'
                 );
                 ?>
             </p>
-            <p><?php echo esc_html__( 'Disabling reporting requests removal of your report and any public contributions. Failed requests retry hourly while WP Apps runs. Public contributions are reviewed before publication; changes can take up to a week to reach the catalog, or you can update them here.' ); ?></p>
             <?php if ( ! empty( $state['delete_pending'] ) ) : ?>
                 <p role="status"><?php echo esc_html__( 'Reporting is off. Removal is pending; it will be retried automatically.' ); ?></p>
             <?php elseif ( ! empty( $state['failed'] ) ) : ?>
@@ -302,24 +301,23 @@ class Reporting {
                 <input type="hidden" name="action" value="wp_app_reporting">
                 <input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'wp_app_reporting' ) ); ?>">
                 <p><label><input type="checkbox" name="enabled" value="1" <?php checked( ! empty( $state['enabled'] ) ); ?>> <?php echo esc_html__( 'Include this installation in community counts' ); ?></label></p>
-                <details class="wp-app-reporting-details">
-                    <summary><?php echo esc_html( sprintf( /* translators: %d: number of apps. */ __( 'App identifiers sent (%d)' ), count( $apps ) ) ); ?></summary>
+                <details class="wp-app-reporting-info">
+                    <summary><?php echo esc_html( sprintf( /* translators: %d: number of apps. */ __( 'Apps and privacy (%d)' ), count( $apps ) ) ); ?></summary>
                     <ul class="wp-app-reporting-apps">
                         <?php foreach ( $apps as $app_id ) : ?>
                             <li><?php echo esc_html( $app_id ); ?></li>
                         <?php endforeach; ?>
                     </ul>
                     <p class="description"><?php echo esc_html__( 'A random installation ID is also sent to update this report without counting it twice.' ); ?></p>
+                    <p><?php echo esc_html__( 'Reports are sent weekly and expire after 90 days without updates. Private reports contain app identifiers and a random installation ID, without your site address or account details. The receiving server can see your connection’s IP address.' ); ?></p>
+                    <p><?php echo esc_html__( 'Saving updates your report immediately. Turning sharing off requests removal; failed requests retry hourly while WP Apps runs. Later changes can take up to a week to reach the catalog.' ); ?></p>
                 </details>
                 <?php ReportingProfile::render_settings( $state ); ?>
                 <?php $providers = self::providers(); ?>
-                <?php if ( $providers ) : ?>
-                    <p><?php echo esc_html__( 'Public contributions below are sent only while installation reporting above is enabled.' ); ?></p>
-                <?php endif; ?>
                 <?php foreach ( $providers as $id => $provider ) : ?>
                     <p><label><input type="checkbox" name="contributions[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( $provider['version'] ); ?>" <?php checked( ( $state['contributions'][ $id ] ?? null ) === $provider['version'] ); ?>> <?php echo esc_html( $provider['label'] ); ?></label></p>
-                    <p><?php echo esc_html( $provider['description'] ); ?></p>
-                    <details class="wp-app-reporting-details"><summary><?php echo esc_html__( 'Preview public links offered by this app' ); ?></summary>
+                    <details class="wp-app-reporting-info"><summary><?php echo esc_html__( 'Preview public links offered by this app' ); ?></summary>
+                        <p><?php echo esc_html( $provider['description'] ); ?></p>
                         <?php
                         try {
                             $links = self::links( $provider );
@@ -339,7 +337,8 @@ class Reporting {
                         <?php endif; ?>
                     </details>
                 <?php endforeach; ?>
-                <?php submit_button( __( 'Save reporting choices and update now' ), 'secondary', 'submit', true ); ?>
+                <p class="description"><?php echo esc_html__( 'Public profiles and links require app reporting and are reviewed. Listing is not guaranteed.' ); ?></p>
+                <?php submit_button( __( 'Save sharing choices' ), 'secondary', 'submit', true ); ?>
             </form>
         </details>
         <?php

@@ -92,32 +92,32 @@ class ReportingProfile {
         $site    = $profile['site_url'];
         ?>
         <div class="wp-app-reporting-profile" data-reporting-profile>
-            <p><label><input type="checkbox" name="profile_enabled" value="1" data-profile-enabled <?php checked( ! empty( $saved ) ); ?>> <?php echo esc_html__( 'Allow wpapps.kirk.at to show my profile' ); ?></label></p>
             <input type="hidden" name="profile_snapshot" value="<?php echo esc_attr( self::snapshot( $profile, (int) $user->ID ) ); ?>">
-            <fieldset data-profile-fields <?php echo empty( $saved ) ? 'hidden' : ''; ?>>
-                <p><?php echo esc_html__( 'Preview of what will be submitted when you save:' ); ?></p>
-                <p class="description"><?php echo esc_html__( 'Profiles are shared only while installation reporting above is enabled.' ); ?></p>
-                <div class="wp-app-profile-card">
+            <div class="wp-app-profile-card">
+                <span class="wp-app-profile-avatar">
                     <?php if ( $profile['avatar_url'] ) : ?>
                         <img src="<?php echo esc_url( $profile['avatar_url'] ); ?>" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer">
                     <?php else : ?>
                         <span class="wp-app-profile-initial" aria-hidden="true"><?php echo esc_html( mb_substr( $profile['name'], 0, 1 ) ); ?></span>
                     <?php endif; ?>
-                    <div>
-                        <strong data-profile-name><?php echo esc_html( $profile['name'] ); ?></strong>
-                        <a data-profile-link href="<?php echo esc_url( $site ); ?>" hidden><?php echo esc_html( $profile['name'] ); ?></a>
-                        <p data-profile-site hidden><?php echo esc_html( $site ); ?></p>
-                        <p data-profile-no-site><?php echo esc_html__( 'No site link will be submitted.' ); ?></p>
-                    </div>
+                </span>
+                <div class="wp-app-profile-copy">
+                    <strong data-profile-name <?php echo ! empty( $saved['site_url'] ) ? 'hidden' : ''; ?>><?php echo esc_html( $profile['name'] ); ?></strong>
+                    <a data-profile-link href="<?php echo esc_url( $site ); ?>" <?php echo empty( $saved['site_url'] ) ? 'hidden' : ''; ?>><?php echo esc_html( $profile['name'] ); ?></a>
+                    <p data-profile-site <?php echo empty( $saved['site_url'] ) ? 'hidden' : ''; ?>><?php echo esc_html( $site ); ?></p>
+                    <p data-profile-no-site <?php echo empty( $saved['site_url'] ) ? '' : 'hidden'; ?>><?php echo esc_html__( 'No site link.' ); ?></p>
+                    <p><label><input type="checkbox" name="profile_enabled" value="1" data-profile-enabled <?php checked( ! empty( $saved ) ); ?>> <?php echo esc_html__( 'Allow wpapps.kirk.at to show my profile' ); ?></label></p>
+                    <fieldset data-profile-fields <?php disabled( empty( $saved ) ); ?>>
+                        <label><input type="checkbox" name="profile_link" value="1" data-profile-link-choice <?php checked( ! empty( $saved['site_url'] ) ); ?>> <?php echo esc_html__( 'Link my profile to this site' ); ?></label>
+                    </fieldset>
+                    <details class="wp-app-reporting-info">
+                        <summary><?php echo esc_html__( 'Profile sharing details' ); ?></summary>
+                        <p><?php echo esc_html__( 'This preview shows the display name and avatar that will be submitted if selected. The site link is optional. Your avatar may be hosted by Gravatar.' ); ?></p>
+                        <p class="wp-app-profile-address"><?php echo esc_html( $profile['avatar_url'] ); ?></p>
+                        <p><?php echo esc_html__( 'Other administrators can opt in for themselves. Turning off app reporting withdraws all profiles shared by this installation. Profiles may be hidden or removed from the catalog.' ); ?></p>
+                    </details>
                 </div>
-                <p><label><input type="checkbox" name="profile_link" value="1" data-profile-link-choice <?php checked( ! empty( $saved['site_url'] ) ); ?>> <?php echo esc_html__( 'Link my profile to this site' ); ?></label></p>
-                <details class="wp-app-reporting-details">
-                    <summary><?php echo esc_html__( 'Avatar image address being submitted' ); ?></summary>
-                    <p class="wp-app-profile-address"><?php echo esc_html( $profile['avatar_url'] ); ?></p>
-                </details>
-                <p class="description"><?php echo esc_html__( 'Only this display name, avatar image address, and optional site link are submitted. Your avatar may be hosted by Gravatar. Your profile may appear alongside apps reported by this site. Profiles are reviewed and may be hidden or removed; submitting does not guarantee a listing.' ); ?></p>
-                <p class="description"><?php echo esc_html__( 'Other administrators can opt in for themselves. Turning off installation reporting withdraws all profiles shared by this installation.' ); ?></p>
-            </fieldset>
+            </div>
         </div>
         <?php
     }
