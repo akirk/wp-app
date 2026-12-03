@@ -8,6 +8,7 @@ const { chromium } = require('playwright');
         page.on('pageerror', error => errors.push(error.message));
         page.on('request', request => { if (request.method() === 'POST') writes.push(request.url()); });
         await page.goto('http://localhost:8888/reporting-preview.html');
+        await page.getByText('Help show that people use WP Apps', { exact: true }).click();
         const form = page.locator('[data-wp-app-reporting-form]');
         await form.getByLabel('Include this installation in community counts').check();
         await form.getByLabel('Contribute public examples').check();

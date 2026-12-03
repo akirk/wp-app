@@ -240,16 +240,18 @@ class Reporting {
         $state = get_option( self::OPTION, [] );
         $apps  = self::apps();
         ?>
-        <section class="wp-app-settings-section">
-            <h2><?php echo esc_html__( 'Help show that people use WP Apps' ); ?></h2>
+        <details class="wp-app-settings-section">
+            <summary><h2><?php echo esc_html__( 'Help show that people use WP Apps' ); ?></h2></summary>
             <p><?php echo esc_html__( 'Optionally report this installation to wpapps.kirk.at once a week. Counts include reports received within the last 90 days. No site address, user accounts or app content are included in installation counts. The receiving server can see your connection’s IP address.' ); ?></p>
             <p><?php echo esc_html__( 'Disabling reporting requests removal of your report and any public contributions. Failed requests retry hourly while WP Apps runs. Public contributions are reviewed before publication; changes can take up to a week to reach the catalog, or you can update them here.' ); ?></p>
             <?php if ( ! empty( $state['delete_pending'] ) ) : ?>
                 <p role="status"><?php echo esc_html__( 'Reporting is off. Removal is pending; it will be retried automatically.' ); ?></p>
             <?php elseif ( ! empty( $state['failed'] ) ) : ?>
                 <p role="status"><?php echo esc_html__( 'The last request failed. Your saved choices will be retried automatically.' ); ?></p>
+            <?php elseif ( ! empty( $state['last_success'] ) && ! empty( $state['enabled'] ) ) : ?>
+                <p><?php echo esc_html( sprintf( /* translators: %s: date and time. */ __( 'Last successful report: %s' ), wp_date( 'Y-m-d H:i', $state['last_success'] ) ) ); ?></p>
             <?php elseif ( ! empty( $state['last_success'] ) ) : ?>
-                <p><?php echo esc_html( sprintf( /* translators: %s: date and time. */ __( 'Last successful request: %s' ), wp_date( 'Y-m-d H:i', $state['last_success'] ) ) ); ?></p>
+                <p><?php echo esc_html( sprintf( /* translators: %s: date and time. */ __( 'Report removed: %s' ), wp_date( 'Y-m-d H:i', $state['last_success'] ) ) ); ?></p>
             <?php endif; ?>
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-wp-app-reporting-form>
                 <input type="hidden" name="action" value="wp_app_reporting">
@@ -293,7 +295,7 @@ class Reporting {
                 <?php endforeach; ?>
                 <?php submit_button( __( 'Save reporting choices and update now' ), 'secondary', 'submit', true ); ?>
             </form>
-        </section>
+        </details>
         <?php
     }
 }
