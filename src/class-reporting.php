@@ -242,7 +242,15 @@ class Reporting {
         ?>
         <details class="wp-app-settings-section">
             <summary><h2><?php echo esc_html__( 'Help show that people use WP Apps' ); ?></h2></summary>
-            <p><?php echo esc_html__( 'Optionally report this installation to wpapps.kirk.at once a week. Counts include reports received within the last 90 days. No site address, user accounts or app content are included in installation counts. The receiving server can see your connection’s IP address.' ); ?></p>
+            <p>
+                <?php
+                printf(
+                    /* translators: %s: link to the WP Apps website. */
+                    esc_html__( 'Optionally report this installation to %s once a week. Counts include reports received within the last 90 days. No site address, user accounts or app content are included in installation counts. The receiving server can see your connection’s IP address.' ),
+                    '<a href="' . esc_url( 'https://wpapps.kirk.at/' ) . '">wpapps.kirk.at</a>'
+                );
+                ?>
+            </p>
             <p><?php echo esc_html__( 'Disabling reporting requests removal of your report and any public contributions. Failed requests retry hourly while WP Apps runs. Public contributions are reviewed before publication; changes can take up to a week to reach the catalog, or you can update them here.' ); ?></p>
             <?php if ( ! empty( $state['delete_pending'] ) ) : ?>
                 <p role="status"><?php echo esc_html__( 'Reporting is off. Removal is pending; it will be retried automatically.' ); ?></p>
