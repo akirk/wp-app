@@ -3,19 +3,32 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
-function worker() {
-    const handlers = {}, stored = new Map();
+function worker(overrides = {}) {
+    const handlers = {}, stored = new Map(), requestHeaders = new Map();
     let response = new Response('shell');
     const config = {scopeUrl: 'https://example.org/app/', cachePolicy: 'shell', cacheName: 'test-v1', cachePrefix: 'test-',
         precache: ['https://example.org/app/capture/', 'https://example.org/assets/app.js?v=1'],
-        offlineUrl: 'https://example.org/app/capture/', cacheMessageType: 'cache', cacheStatusMessageType: 'status'};
-    const cache = {put: async (key, value) => stored.set(typeof key === 'string' ? key : key.url, value),
-        match: async key => stored.get(typeof key === 'string' ? key : key.url)};
-    const cacheStorage = {open: async () => cache};
+        offlineUrl: 'https://example.org/app/capture/', cacheMessageType: 'cache', cacheStatusMessageType: 'status', ...overrides};
+    const cache = {
+        put: async (key, value) => {
+            const request = new Request(typeof key === 'string' ? key : key.url, typeof key === 'string' ? {} : {headers: key.headers});
+            stored.set(request.url, value);
+            requestHeaders.set(request.url, request.headers);
+        },
+        match: async key => {
+            const request = new Request(typeof key === 'string' ? key : key.url, typeof key === 'string' ? {} : {headers: key.headers});
+            const response = stored.get(request.url);
+            if (!response) return;
+            const vary = response.headers.get('Vary');
+            if (vary && vary.split(',').some(name => request.headers.get(name.trim()) !== requestHeaders.get(request.url).get(name.trim()))) return;
+            return response.clone();
+        }
+    };
+    const cacheStorage = {open: async () => cache, match: async key => cache.match(key)};
     const self = {wpAppWorker: config, addEventListener: (type, fn) => handlers[type] = fn, skipWaiting: async () => {}};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/offline/worker.js'), 'utf8'), {
         self, URL, Response, location: {origin: 'https://example.org'},
-        caches: cacheStorage, fetch: async () => response.clone()
+        caches: cacheStorage, fetch: async () => { if (!response) throw new TypeError('Offline'); return response.clone(); }
     });
     return {stored, handlers, cache, cacheStorage, response(value) { response = value; }};
 }
@@ -118,3 +131,29 @@ test('generated worker keeps caching and app push/message listeners in one regis
         assert.equal(stored.size, 2, 'Private navigation was not cached by an extension');
     } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 });
+
+for (const cachePolicy of ['scope', 'shell']) {
+    test(`${cachePolicy} offline lookup finds URL-cached assets with Vary: Accept`, async () => {
+        const w = worker({cachePolicy, cacheablePaths: ['/app/', '/assets/']});
+        const url = 'https://example.org/assets/app.js?v=1';
+        await w.cache.put(url, new Response('cached script', {headers: {'Content-Type': 'application/javascript', Vary: 'Accept'}}));
+        const request = {method: 'GET', url, mode: 'cors', headers: {Accept: '*/*'}};
+        assert.equal(await w.cache.match(request), undefined, 'Browser headers miss the URL-only cache key');
+        w.response(null);
+        let done;
+        w.handlers.fetch({request, respondWith: promise => done = promise});
+        const response = await done;
+        assert.equal(response.headers.get('Content-Type'), 'application/javascript');
+        assert.equal(await response.text(), 'cached script');
+    });
+    test(`${cachePolicy} missing offline assets do not receive the HTML fallback`, async () => {
+        const w = worker({cachePolicy, cacheablePaths: ['/app/', '/assets/']});
+        await w.cache.put('https://example.org/app/capture/', new Response('<html>Offline page</html>', {headers: {'Content-Type': 'text/html'}}));
+        w.response(null);
+        let done;
+        w.handlers.fetch({request: {method: 'GET', url: 'https://example.org/assets/app.js?v=1', mode: 'cors'}, respondWith: promise => done = promise});
+        assert.equal((await done).type, 'error');
+        w.handlers.fetch({request: {method: 'GET', url: 'https://example.org/app/', mode: 'navigate'}, respondWith: promise => done = promise});
+        assert.equal(await (await done).text(), '<html>Offline page</html>');
+    });
+}
