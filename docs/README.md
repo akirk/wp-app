@@ -4,6 +4,10 @@ Start with [Getting Started](getting-started.md) to install the framework and cr
 
 ## Start an App
 
+- [Convert an Existing Plugin](https://github.com/akirk/create-wp-app/blob/main/docs/migrating-existing-apps.md) — development guide maintained in create-wp-app
+- [Packaging](https://github.com/akirk/create-wp-app/blob/main/docs/packaging.md) — source ignore rules and distribution builds maintained in create-wp-app
+- [App Setup Diagnostics](diagnostics.md) — inspect runtime configuration and stale rewrite rules
+
 - [Getting Started](getting-started.md) — installation, minimal app, and local development
 - [Tutorial](../TUTORIAL.md) — build from a single route to an app with storage and REST endpoints
 - [BaseApp Pattern](baseapp.md) — app structure, BaseStorage, database schema, and data access
@@ -38,3 +42,7 @@ Start with [Getting Started](getting-started.md) to install the framework and cr
 ## For Agents
 
 [`skills/wpapp/SKILL.md`](../skills/wpapp/SKILL.md) condenses the framework guidance into a skill for coding assistants; the scaffolder installs it into generated projects.
+
+## Installed Composer Packages
+
+Runtime archives omit this documentation directory, the tutorial, and agent skills. Read the original [documentation index](https://github.com/akirk/wp-app/blob/main/docs/README.md) and [agent guidance](https://github.com/akirk/wp-app/blob/main/skills/wpapp/SKILL.md) when local files are absent. Consult the corresponding Git tag for release-specific behavior; `main` can describe newer features.
