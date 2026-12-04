@@ -485,7 +485,7 @@ class Cli {
 			$add( 'home template', is_readable( $template ) ? 'pass' : 'error', $template );
 		}
 
-		$capability = Registry::get_app_capabilities()[ $app_path ] ?? null;
+		$capability = $router->get_required_capability();
 		$add( 'access', 'info', $capability ? 'App pages require capability: ' . $capability . '. Route capabilities and REST access must also be reviewed.' : 'App-level access is public. Route capabilities and REST access must also be reviewed.' );
 
 		$app_metadata = $metadata[ $app_path ] ?? [];
