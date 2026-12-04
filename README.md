@@ -6,6 +6,8 @@ A framework to build frontend apps on WordPress, each with its own URL space and
 
 ## Quick Start
 
+Converting an existing plugin? Start with [Migrating Existing Apps](docs/migrating-existing-apps.md), then use the [packaging guide](docs/packaging.md) to build an installable distribution.
+
 Scaffold a new plugin with one command:
 
 ```bash

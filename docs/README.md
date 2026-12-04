@@ -4,6 +4,9 @@ Start with [Getting Started](getting-started.md) to install the framework and cr
 
 ## Start an App
 
+- [Convert an Existing Plugin](migrating-existing-apps.md) — preserve routes, access, identity, saved state, and offline behavior
+- [Packaging](packaging.md) — source ignore rules and a production dependency build workflow
+
 - [Getting Started](getting-started.md) — installation, minimal app, and local development
 - [Tutorial](../TUTORIAL.md) — build from a single route to an app with storage and REST endpoints
 - [BaseApp Pattern](baseapp.md) — app structure, BaseStorage, database schema, and data access

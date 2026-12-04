@@ -28,6 +28,9 @@ class Cli {
 	 * [--app=<path>]
 	 * : Only check this app's URL path.
 	 *
+	 * [--migration]
+	 * : Inspect app registration, access, launchers, icons, and stored rewrite rules instead of asset leaks.
+	 *
 	 * [--format=<format>]
 	 * : Render results as a table or as JSON.
 	 * ---
@@ -41,6 +44,7 @@ class Cli {
 	 *
 	 *     wp app doctor
 	 *     wp app doctor --app=traveler
+	 *     wp app doctor --app=traveler --migration
 	 *
 	 * @param array $args Positional arguments.
 	 * @param array $assoc_args Associative arguments.
@@ -49,6 +53,25 @@ class Cli {
 		$only   = isset( $assoc_args['app'] ) ? trim( (string) $assoc_args['app'], '/' ) : '';
 		$format = isset( $assoc_args['format'] ) ? $assoc_args['format'] : 'table';
 		$apps   = Registry::get_apps();
+
+		if ( isset( $assoc_args['migration'] ) ) {
+			require_once __DIR__ . '/class-migration.php';
+			$paths = array_unique( array_merge( array_keys( $apps ), array_keys( Registry::get_app_metadata() ) ) );
+			$rows  = [];
+			foreach ( '' !== $only ? [ $only ] : $paths as $path ) {
+				$rows = array_merge( $rows, Migration::inspect( $path ) );
+			}
+			if ( ! $rows ) {
+				\WP_CLI::warning( 'No apps are registered on this site.' );
+				return;
+			}
+			\WP_CLI\Utils\format_items( $format, $rows, [ 'app', 'check', 'status', 'detail' ] );
+			return;
+		}
+		if ( '' !== $only && ! isset( $apps[ $only ] ) ) {
+			\WP_CLI::error( 'No app router is registered for: ' . $only );
+			return;
+		}
 
 		if ( empty( $apps ) ) {
 			\WP_CLI::warning( 'No apps are registered on this site.' );
