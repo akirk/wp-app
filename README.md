@@ -6,7 +6,7 @@ A framework to build frontend apps on WordPress, each with its own URL space and
 
 ## Quick Start
 
-Converting an existing plugin? Start with [Migrating Existing Apps](docs/migrating-existing-apps.md), then use the [packaging guide](docs/packaging.md) to build an installable distribution.
+Converting an existing plugin? Start with the [create-wp-app conversion guide](https://github.com/akirk/create-wp-app/blob/main/docs/migrating-existing-apps.md) and its [packaging guide](https://github.com/akirk/create-wp-app/blob/main/docs/packaging.md). `akirk/wp-app` is the runtime dependency; `akirk/create-wp-app` is the development package to check for scaffolding and conversion workflows.
 
 Scaffold a new plugin with one command:
 
@@ -84,11 +84,11 @@ WordPress isn't just for blogs. It's a powerful foundation for web applications.
 
 ## Features
 
-- **Own URL Space, Private by Default** - Each app owns a subdirectory of your WordPress site, such as `/my-app/`, and handles the routes beneath it. App pages require login by default; apps can be fully public or combine public pages with routes protected by WordPress capabilities. See [Routing](docs/routing.md) and [Access Control](docs/access-control.md), including separate controls for REST data access.
-- **A Blank Canvas for Your UI** - App templates run independently of the active WordPress theme. Bring your own HTML, CSS, and JavaScript to control the layout, styling, and interactions while using WordPress users, data, and APIs. See [Templates](docs/templates.md) and [Assets](docs/assets.md).
-- **[Admin Bar Integration](docs/masterbar.md)** - WordPress-style navigation for your app
-- **[Access Control](docs/access-control.md)** - WordPress capability-based authentication
-- **[Offline PWA Support](docs/offline-pwa.md)** - App-scoped manifests and service workers for installable apps
+- **Own URL Space, Private by Default** - Each app owns a subdirectory of your WordPress site, such as `/my-app/`, and handles the routes beneath it. App pages require login by default; apps can be fully public or combine public pages with routes protected by WordPress capabilities. See [Routing](https://github.com/akirk/wp-app/blob/main/docs/routing.md) and [Access Control](https://github.com/akirk/wp-app/blob/main/docs/access-control.md), including separate controls for REST data access.
+- **A Blank Canvas for Your UI** - App templates run independently of the active WordPress theme. Bring your own HTML, CSS, and JavaScript to control the layout, styling, and interactions while using WordPress users, data, and APIs. See [Templates](https://github.com/akirk/wp-app/blob/main/docs/templates.md) and [Assets](https://github.com/akirk/wp-app/blob/main/docs/assets.md).
+- **[Admin Bar Integration](https://github.com/akirk/wp-app/blob/main/docs/masterbar.md)** - WordPress-style navigation for your app
+- **[Access Control](https://github.com/akirk/wp-app/blob/main/docs/access-control.md)** - WordPress capability-based authentication
+- **[Offline PWA Support](https://github.com/akirk/wp-app/blob/main/docs/offline-pwa.md)** - App-scoped manifests and service workers for installable apps
 - **[BaseApp Pattern](src/abstract-baseapp.php)** - Structured architecture for complex applications
 - **[BaseStorage Pattern](src/BaseStorage.php)** - Database abstraction with schema management using `dbDelta`
 
@@ -104,12 +104,16 @@ This starts a local WordPress instance with your plugin mounted and activated.
 
 ## Documentation
 
-Use the [documentation index](docs/README.md) to find guides by task.
+Installed through Composer? Runtime archives intentionally omit `docs/`, `skills/`, `TUTORIAL.md`, tests, and CI files. The documentation links below point to the original source repository, so missing local Markdown files do not mean a feature or guide is unavailable.
 
-- **Start building:** [Getting Started](docs/getting-started.md), [Tutorial](TUTORIAL.md), [BaseApp Pattern](docs/baseapp.md)
-- **Build pages:** [Routing](docs/routing.md), [Templates](docs/templates.md), [Assets](docs/assets.md), [Gutenberg Content](docs/gutenberg-content.md)
-- **Customize the app:** [Configuration](docs/configuration.md), [Masterbar](docs/masterbar.md), [Themes](docs/themes.md), [Colors](docs/colors.md)
-- **Work with data and integrations:** [Access Control](docs/access-control.md), [Abilities](docs/abilities.md), [Offline PWA](docs/offline-pwa.md), [Encryption](docs/encryption.md)
+Use the [full upstream documentation](https://github.com/akirk/wp-app/blob/main/docs/README.md) for framework behavior and [create-wp-app](https://github.com/akirk/create-wp-app) for creation, conversion, and packaging workflows. Links to `main` describe current development; consult the matching Git tag when checking a particular release. On sites with several wp-app consumers, Settings > WP Apps shows which plugin provides the active runtime, which may differ from the copy in the current plugin's vendor directory.
+
+Use the [documentation index](https://github.com/akirk/wp-app/blob/main/docs/README.md) to find guides by task.
+
+- **Start building:** [Getting Started](https://github.com/akirk/wp-app/blob/main/docs/getting-started.md), [Tutorial](https://github.com/akirk/wp-app/blob/main/TUTORIAL.md), [BaseApp Pattern](https://github.com/akirk/wp-app/blob/main/docs/baseapp.md)
+- **Build pages:** [Routing](https://github.com/akirk/wp-app/blob/main/docs/routing.md), [Templates](https://github.com/akirk/wp-app/blob/main/docs/templates.md), [Assets](https://github.com/akirk/wp-app/blob/main/docs/assets.md), [Gutenberg Content](https://github.com/akirk/wp-app/blob/main/docs/gutenberg-content.md)
+- **Customize the app:** [Configuration](https://github.com/akirk/wp-app/blob/main/docs/configuration.md), [Masterbar](https://github.com/akirk/wp-app/blob/main/docs/masterbar.md), [Themes](https://github.com/akirk/wp-app/blob/main/docs/themes.md), [Colors](https://github.com/akirk/wp-app/blob/main/docs/colors.md)
+- **Work with data and integrations:** [Access Control](https://github.com/akirk/wp-app/blob/main/docs/access-control.md), [Abilities](https://github.com/akirk/wp-app/blob/main/docs/abilities.md), [Offline PWA](https://github.com/akirk/wp-app/blob/main/docs/offline-pwa.md), [Encryption](https://github.com/akirk/wp-app/blob/main/docs/encryption.md)
 
 ## Claude Code Integration
 
@@ -178,4 +182,4 @@ composer phpcs
 
 GPL-2.0-or-later
 
-For shared application shells, safe bootstrap, local data, offline caching, and durable operation queues, see [Offline shells and outboxes](docs/offline.md).
+For shared application shells, safe bootstrap, local data, offline caching, and durable operation queues, see [Offline shells and outboxes](https://github.com/akirk/wp-app/blob/main/docs/offline.md).

@@ -67,7 +67,7 @@ Launchers treat these as the app's content: OpenStation hides their admin menus 
 
 ### Launcher Integration
 
-Initialize the `WpApp` instance with `init()` to enable automatic launcher registration. `Registry::register_app_metadata()` alone supplies display metadata; it does not initialize routes or register the My Apps filter. When converting an existing plugin, remove its manual launcher filter after initializing WpApp. See [Migrating Existing Apps](migrating-existing-apps.md).
+Initialize the `WpApp` instance with `init()` to enable automatic launcher registration. `Registry::register_app_metadata()` alone supplies display metadata; it does not initialize routes or register the My Apps filter. When converting an existing plugin, remove its manual launcher filter after initializing WpApp. See [the create-wp-app conversion guide](https://github.com/akirk/create-wp-app/blob/main/docs/migrating-existing-apps.md).
 
 Apps are announced to launchers automatically: the [My Apps](https://wordpress.org/plugins/my-apps/) plugin (via the `my_apps_plugins` filter) and [OpenStation](https://wordpress.org/plugins/desktop-mode/) (formerly Desktop Mode, via `openstation_register_icon()`). One pair of options covers both:
 

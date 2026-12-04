@@ -15,11 +15,11 @@ WpApp builds web applications on WordPress with routing, theme isolation, admin 
 
 ## Converting an Existing Plugin
 
-Read `docs/migrating-existing-apps.md` before converting an existing app. Preserve its URL path, access requirements, browser storage keys, saved state, and unrelated plugin hooks. Initialize a real `WpApp` instance; display metadata alone does not provide routing or automatic launcher registration. Remove superseded routing/rendering and manual launcher hooks only after replacing them.
+Start with [create-wp-app's conversion guide](https://github.com/akirk/create-wp-app/blob/main/docs/migrating-existing-apps.md) and [packaging guide](https://github.com/akirk/create-wp-app/blob/main/docs/packaging.md). The runtime library is not the scaffolder: preserve the existing app's URL, access requirements, saved state, and unrelated hooks instead of generating over it. Initialize a real WpApp instance; display metadata alone does not provide routing or automatic launcher registration.
 
-Use Travel App and Cook App as packaging references: keep `vendor/` out of source, respect the project's lockfile policy, and install production dependencies in a distribution build. Copy/adapt `docs/examples/build-dist.yml` and merge `docs/examples/plugin.gitignore` rather than overwriting existing project configuration. Do not copy generated vendor files into a source commit.
+Composer runtime packages omit `docs/`, skills, and the tutorial. When Markdown files are absent, consult the original [framework documentation](https://github.com/akirk/wp-app/blob/main/docs/README.md) and [create-wp-app guides](https://github.com/akirk/create-wp-app/tree/main/docs), using the matching Git tag for release-specific behavior. Missing packaged documentation is not evidence that a feature is unsupported.
 
-Scope old global CSS resets to the app wrapper. Treat offline migration as an explicit choice: page conversion does not replace an existing worker automatically. Confirm all required downloads via cache-status events, then reload and exercise saved data offline. Test a fresh browser registration and the existing-user upgrade path separately. Run `wp --url=<site> app doctor --app=<path> --migration` for read-only configuration checks and the command without `--migration` for asset leaks; verify rendered navigation, favicon, layout, and history in the browser.
+Use `wp --url=<site> app doctor --app=<path> --setup` for read-only runtime configuration checks, and the command without `--setup` for asset leaks. Verify rendered navigation, favicon, CSS, saved state, history, and offline behavior in the browser as described in the conversion guide.
 
 ## Creating a New Project
 
