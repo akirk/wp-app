@@ -5,8 +5,8 @@
 App configuration can become incomplete after conversion, route changes, or plugin updates. Inspect the active site's configuration without changing it:
 
 ```bash
-wp --url=https://example.org app doctor --app=my-app --setup
-wp --url=https://example.org app doctor --app=my-app --setup --format=json
+wp --url=https://example.org app doctor --app=my-app --inspect-setup
+wp --url=https://example.org app doctor --app=my-app --inspect-setup --format=json
 ```
 
 Omit `--app` to inspect all registered app paths, including display metadata without a router. The report checks the router, readable home template, effective app-level capability, My Apps entry, effective icon setting, and stored app/PWA endpoint rewrite rules. `info` rows describe settings; `warning` and `error` rows identify things to review. A deliberately disabled launcher is informational.

@@ -28,7 +28,7 @@ class Cli {
 	 * [--app=<path>]
 	 * : Only check this app's URL path.
 	 *
-	 * [--setup]
+	 * [--inspect-setup]
 	 * : Inspect app registration, access, launchers, icons, and stored rewrite rules instead of asset leaks.
 	 *
 	 * [--format=<format>]
@@ -44,7 +44,7 @@ class Cli {
 	 *
 	 *     wp app doctor
 	 *     wp app doctor --app=traveler
-	 *     wp app doctor --app=traveler --setup
+	 *     wp app doctor --app=traveler --inspect-setup
 	 *
 	 * @param array $args Positional arguments.
 	 * @param array $assoc_args Associative arguments.
@@ -54,7 +54,7 @@ class Cli {
 		$format = isset( $assoc_args['format'] ) ? $assoc_args['format'] : 'table';
 		$apps   = Registry::get_apps();
 
-		if ( isset( $assoc_args['setup'] ) ) {
+		if ( isset( $assoc_args['inspect-setup'] ) ) {
 			$paths = array_unique( array_merge( array_keys( $apps ), array_keys( Registry::get_app_metadata() ) ) );
 			$rows  = [];
 			foreach ( '' !== $only ? [ $only ] : $paths as $path ) {

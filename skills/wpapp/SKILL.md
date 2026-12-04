@@ -19,7 +19,7 @@ Start with [create-wp-app's conversion guide](https://github.com/akirk/create-wp
 
 Composer runtime packages omit `docs/`, skills, and the tutorial. When Markdown files are absent, consult the original [framework documentation](https://github.com/akirk/wp-app/blob/main/docs/README.md) and [create-wp-app guides](https://github.com/akirk/create-wp-app/tree/main/docs), using the matching Git tag for release-specific behavior. Missing packaged documentation is not evidence that a feature is unsupported.
 
-Use `wp --url=<site> app doctor --app=<path> --setup` for read-only runtime configuration checks, and the command without `--setup` for asset leaks. Verify rendered navigation, favicon, CSS, saved state, history, and offline behavior in the browser as described in the conversion guide.
+Use `wp --url=<site> app doctor --app=<path> --inspect-setup` for read-only runtime configuration checks, and the command without `--inspect-setup` for asset leaks. Verify rendered navigation, favicon, CSS, saved state, history, and offline behavior in the browser as described in the conversion guide.
 
 ## Creating a New Project
 

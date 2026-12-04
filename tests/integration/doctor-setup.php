@@ -17,7 +17,7 @@ $assert = static function ( $condition, $message ) {
 };
 $inspect = static function ( $path ) use ( $assert ) {
 	$before = [ get_option( 'rewrite_rules' ), get_option( WpApp\Settings::OPTION ) ];
-	$output = WP_CLI::runcommand( 'app doctor --app=' . $path . ' --setup --format=json', [ 'launch' => false, 'return' => true ] );
+	$output = WP_CLI::runcommand( 'app doctor --app=' . $path . ' --inspect-setup --format=json', [ 'launch' => false, 'return' => true ] );
 	$assert( $before === [ get_option( 'rewrite_rules' ), get_option( WpApp\Settings::OPTION ) ], 'Setup diagnostics must not change rewrite rules or app settings.' );
 	return array_column( json_decode( $output, true, 512, JSON_THROW_ON_ERROR ), null, 'check' );
 };
