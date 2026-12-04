@@ -152,35 +152,18 @@ self.addEventListener("fetch", function(event) {
 			return response;
 		}).catch(function() {
 			return caches.open(cacheName).then(async function(cache) {
-				if (config.cachePolicy === "shell") {
-					let cached = await cache.match(request);
-                    if (config.visitedPages && request.mode === "navigate" && !isCacheableRequest(requestUrl)) {
-                        const pages = await listPages(cache);
-                        if (!pages.some(page => page.url === requestUrl.href)) cached = null;
-                    }
-                    return cached || (request.mode === "navigate" ? await cache.match(config.offlineUrl) : null) || Response.error();
-				}
-				return caches.match(request);
-			}).then(function(response) {
-				if (response) {
-					return response;
-				}
-
-				if (request.mode === "navigate") {
-					return caches.match(requestUrl.href).then(function(urlResponse) {
-						if (urlResponse) {
-							return urlResponse;
-						}
-
-						return caches.match(config.offlineUrl).then(function(offlineResponse) {
-							return offlineResponse || caches.match(config.scopeUrl);
-						});
-					});
-				}
-
-				return caches.match(config.offlineUrl).then(function(offlineResponse) {
-					return offlineResponse || caches.match(config.scopeUrl);
-				});
+				let cached = await cache.match(request);
+                // Explicit downloads are stored by URL without the browser's Accept headers.
+                // Try that same key for opted-in assets when Vary prevents a request match.
+                if (!cached && isCacheableRequest(requestUrl)) cached = await cache.match(requestUrl.href);
+                if (config.visitedPages && request.mode === "navigate" && !isCacheableRequest(requestUrl)) {
+                    const pages = await listPages(cache);
+                    if (!pages.some(page => page.url === requestUrl.href)) cached = null;
+                }
+                if (cached) return cached;
+                if (request.mode !== "navigate") return Response.error();
+                return await cache.match(config.offlineUrl) ||
+                    (config.cachePolicy !== "shell" ? await cache.match(config.scopeUrl) : null) || Response.error();
 			});
 		})
 	);
