@@ -6,22 +6,15 @@ App configuration can become incomplete after conversion, route changes, or plug
 
 ## Select the Site
 
-First determine whether WordPress is multisite:
-
-```bash
-wp core is-installed --network
-```
-
-The command is silent; exit status `0` confirms multisite. On an installed single-site WordPress, it exits nonzero.
-
-On a single-site installation, omit `--url`. On multisite, list the sites and select the intended one:
+Run:
 
 ```bash
 wp site list --fields=blog_id,url
-wp --url=https://example.org/site/ app doctor --app=my-app --inspect-setup
 ```
 
-Use that site's `--url` with the commands below. The working plugin directory does not select a network site; selecting the wrong site can make `app` appear unregistered.
+On multisite, select the intended site from the list and add `--url=<site-url>` to the commands below. If WP-CLI reports that the installation is not multisite, omit `--url`.
+
+The working plugin directory does not select a network site; selecting the wrong site can make `app` appear unregistered.
 
 ## Inspect Configuration
 
