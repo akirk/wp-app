@@ -126,6 +126,15 @@ class Router {
     }
 
     /**
+     * Get the effective app-level capability used when serving routes.
+     *
+     * @return string|null Required capability, or null for public access.
+     */
+    public function get_required_capability() {
+        return $this->required_capability;
+    }
+
+    /**
      * Stop anonymous requests to a private app before canonical redirects.
      */
     public function protect_anonymous_app_request() {
