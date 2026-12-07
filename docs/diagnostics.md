@@ -9,8 +9,10 @@ App configuration can become incomplete after conversion, route changes, or plug
 First determine whether WordPress is multisite:
 
 ```bash
-wp eval 'echo is_multisite() ? "multisite\n" : "single-site\n";'
+wp core is-installed --network
 ```
+
+The command is silent; exit status `0` confirms multisite. On an installed single-site WordPress, it exits nonzero.
 
 On a single-site installation, omit `--url`. On multisite, list the sites and select the intended one:
 
