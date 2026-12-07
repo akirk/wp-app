@@ -2,11 +2,30 @@
 
 [Documentation index](README.md)
 
-App configuration can become incomplete after conversion, route changes, or plugin updates. Inspect the active site's configuration without changing it:
+App configuration can become incomplete after conversion, route changes, or plugin updates. These checks inspect configuration without changing it.
+
+## Select the Site
+
+First determine whether WordPress is multisite:
 
 ```bash
-wp --url=https://example.org app doctor --app=my-app --inspect-setup
-wp --url=https://example.org app doctor --app=my-app --inspect-setup --format=json
+wp eval 'echo is_multisite() ? "multisite\n" : "single-site\n";'
+```
+
+On a single-site installation, omit `--url`. On multisite, list the sites and select the intended one:
+
+```bash
+wp site list --fields=blog_id,url
+wp --url=https://example.org/site/ app doctor --app=my-app --inspect-setup
+```
+
+Use that site's `--url` with the commands below. The working plugin directory does not select a network site; selecting the wrong site can make `app` appear unregistered.
+
+## Inspect Configuration
+
+```bash
+wp app doctor --app=my-app --inspect-setup
+wp app doctor --app=my-app --inspect-setup --format=json
 ```
 
 Omit `--app` to inspect all registered app paths, including display metadata without a router. The report checks the router, readable home template, effective app-level capability, My Apps entry, effective icon setting, and stored app/PWA endpoint rewrite rules. `info` rows describe settings; `warning` and `error` rows identify things to review. A deliberately disabled launcher is informational.
@@ -16,7 +35,7 @@ The report does not render templates, make HTTP requests, change options, or flu
 Run the existing asset-leak and duplicate-id report separately:
 
 ```bash
-wp --url=https://example.org app doctor --app=my-app
+wp app doctor --app=my-app
 ```
 
 Use [create-wp-app's conversion guide](https://github.com/akirk/create-wp-app/blob/main/docs/migrating-existing-apps.md) for the development workflow, including replacing custom routing, preserving saved state, scoping CSS, offline browser verification, and building a distribution. Setup diagnostics are general runtime health checks, not an automatic migration command.
