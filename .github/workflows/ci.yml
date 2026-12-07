@@ -89,6 +89,10 @@ jobs:
           wp config create --path=/tmp/wordpress --dbname=wordpress --dbuser=root --dbpass=wordpress --dbhost=127.0.0.1
           wp core install --path=/tmp/wordpress --url=http://localhost:8888 --title=Reporting --admin_user=admin --admin_password=isolated-test-password --admin_email=admin@example.org --skip-email
           ln -s "$GITHUB_WORKSPACE" /tmp/wordpress/wp-content/plugins/wp-app
+      - name: Exercise grouped doctor findings
+        env:
+          WPAPPS_ISOLATED_TESTS: '1'
+        run: wp --path=/tmp/wordpress eval-file "$GITHUB_WORKSPACE/tests/integration/doctor-hooks.php"
       - name: Exercise read-only app setup diagnostics
         env:
           WPAPPS_ISOLATED_TESTS: '1'
