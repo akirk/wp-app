@@ -91,7 +91,7 @@ class Cli {
 		}
 
 		$findings = self::collapse_site_wide( $findings, $checked );
-		$findings = array_merge( $findings, self::check_global_hooks( $owners ) );
+		$findings = array_merge( $findings, self::check_global_hooks( $owners, $only ) );
 
 		if ( empty( $findings ) ) {
 			\WP_CLI::success( 'No cross-app leaks or duplicate ids found.' );
@@ -303,12 +303,15 @@ class Cli {
 	 * fine - but it is where to look first.
 	 *
 	 * @param array $owners App URL paths keyed by plugin directory name.
+	 * @param string $only Limit advisories to this app path, or all apps when empty.
 	 * @return array List of findings.
 	 */
-	private static function check_global_hooks( $owners ) {
+	private static function check_global_hooks( $owners, $only ) {
 		global $wp_filter;
 
-		$findings = [];
+		$findings      = [];
+		$seen          = [];
+		$framework_dir = str_replace( '\\', '/', dirname( __DIR__ ) ) . '/';
 
 		foreach ( [ 'wp_app_head', 'wp_app_before_render', 'wp_app_body_open', 'wp_app_body_close' ] as $hook ) {
 			if ( ! isset( $wp_filter[ $hook ] ) ) {
@@ -319,7 +322,7 @@ class Cli {
 				foreach ( $callbacks as $callback ) {
 					$file = self::get_callback_file( $callback['function'] );
 
-					if ( null === $file ) {
+					if ( null === $file || 0 === strpos( str_replace( '\\', '/', $file ), $framework_dir ) ) {
 						continue;
 					}
 
@@ -328,6 +331,14 @@ class Cli {
 					if ( '' === $plugin || ! isset( $owners[ $plugin ] ) ) {
 						continue;
 					}
+
+					if ( '' !== $only && $owners[ $plugin ] !== $only ) {
+						continue;
+					}
+					if ( isset( $seen[ $hook ][ $file ] ) ) {
+						continue;
+					}
+					$seen[ $hook ][ $file ] = true;
 
 					$findings[] = [
 						'app'     => $owners[ $plugin ],
