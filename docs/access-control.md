@@ -22,6 +22,17 @@ $public_app = new WpApp( __DIR__ . '/templates', 'my-app', [
 ] );
 ```
 
+### Optional login introduction
+
+Set `'app_url' => 'https://example.org/about/'` to link to a public page about
+your app from the WordPress login screen. The router adds `wp_app` to the
+login URL and preserves the original destination in `redirect_to`. Use
+`$app->get_router()->get_login_url()` for a manual sign-in link.
+
+The introduction uses the app name, optional icon and the plugin description
+when available. It stays hidden for regular logins and under the anonymous
+404 policy. The identifier only selects presentation and grants no access.
+
 ### Require Specific Capability
 
 Restrict to users with specific capabilities:

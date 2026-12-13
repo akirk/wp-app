@@ -10,6 +10,7 @@ if ( class_exists( 'WpApp\Router' ) ) {
  * Router class for handling URL pattern matching and template loading in WordPress
  */
 class Router {
+    private $login_context                 = false;
     private $routes                        = [];
     private $template_directory            = '';
     private $url_path                      = 'app';
@@ -552,6 +553,17 @@ class Router {
         return current_user_can( $route['capability'] );
     }
 
+    /** Include this app's identifier on login links. */
+    public function enable_login_context() {
+        $this->login_context = true;
+    }
+
+    /** Build the login link separately from its post-login destination. */
+    public function get_login_url( $request_path = '' ) {
+        $url = wp_login_url( home_url( '/' . $this->url_path . '/' . ltrim( $request_path, '/' ) ) );
+        return $this->login_context ? add_query_arg( 'wp_app', rawurlencode( $this->url_path ), $url ) : $url;
+    }
+
     /**
      * Handle unauthorized access (redirect to login or show 403)
      *
@@ -565,8 +577,7 @@ class Router {
                 return;
             }
 
-            $login_url = wp_login_url( home_url( '/' . $this->url_path . '/' . ltrim( $request_path, '/' ) ) );
-            wp_redirect( $login_url );
+            wp_redirect( $this->get_login_url( $request_path ) );
             exit;
         }
 

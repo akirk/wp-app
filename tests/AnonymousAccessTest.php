@@ -241,16 +241,47 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
         $this->assertNull( $GLOBALS['__wp_app_test_anonymous_response'] );
     }
 
-    public function test_default_still_redirects_to_login() {
-        $router = new Router( '', 'private-app' );
-        $router->set_required_capability( 'read' );
+    public static function loginContexts() {
+        return [
+            'default'  => [ [], '' ],
+            'opted in' => [ [ 'app_url' => 'https://example.org/about/' ], '&wp_app=private-app' ],
+        ];
+    }
+
+    /**
+     * App context must leave the post-login destination intact.
+     *
+     * @dataProvider loginContexts
+     */
+    public function test_login_redirect_preserves_deep_link_and_optional_app_context( $config, $context ) {
+        $app    = new WpApp( '', 'private-app', $config );
+        $router = $app->get_router();
         try {
             $router->handle_app_request_directly( 'recipe/123' );
             $this->fail( 'Expected login redirect.' );
         } catch ( \RuntimeException $exception ) {
             $this->assertSame( 'Login redirect', $exception->getMessage() );
         }
-        $this->assertStringContainsString( '/wp-login.php?', $GLOBALS['__wp_app_test_anonymous_redirect'] );
+        $this->assertSame(
+            'https://example.org/wp-login.php?redirect_to=https%3A%2F%2Fexample.org%2Fprivate-app%2Frecipe%2F123' . $context,
+            $GLOBALS['__wp_app_test_anonymous_redirect']
+        );
+    }
+
+    public function test_login_intro_selects_only_the_requested_app_and_preserves_notices() {
+        new WpApp( '', 'notes', [ 'app_url' => 'https://example.org/about-notes/' ] );
+        new WpApp( '', 'books', [ 'app_url' => 'https://example.org/about-books/' ] );
+        $_GET['wp_app'] = 'books';
+        try {
+            do_action( 'login_form_login' );
+            $message = apply_filters( 'login_message', '<p>Notice</p>' );
+        } finally {
+            unset( $_GET['wp_app'], $GLOBALS['__wp_app_test_filters']['login_message'] );
+        }
+
+        $this->assertStringContainsString( 'href="https://example.org/about-books/"', $message );
+        $this->assertStringNotContainsString( 'https://example.org/about-notes/', $message );
+        $this->assertStringEndsWith( '<p>Notice</p>', $message );
     }
 
     public function test_restricted_route_in_public_app_honors_policy() {

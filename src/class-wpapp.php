@@ -11,6 +11,7 @@ if ( class_exists( 'WpApp\WpApp' ) ) {
  */
 class WpApp {
     private $router;
+    private $app_url = '';
     private $masterbar;
     private $template_directory;
     private $initialized         = false;
@@ -107,6 +108,12 @@ class WpApp {
         // Clear admin bar if requested
         if ( isset( $config['clear_admin_bar'] ) && $config['clear_admin_bar'] ) {
             $this->clear_admin_bar();
+        }
+
+        if ( ! empty( $config['app_url'] ) && is_string( $config['app_url'] ) ) {
+            $this->app_url = $config['app_url'];
+            $this->router->enable_login_context();
+            add_action( 'login_form_login', [ $this, 'register_login_intro' ] );
         }
 
         // Custom app name
@@ -579,6 +586,46 @@ class WpApp {
      */
     private function get_launcher_name() {
         return is_string( $this->launcher ) && '' !== $this->launcher ? $this->launcher : $this->get_app_name();
+    }
+
+    /** The app identifier selects presentation only. WordPress handles redirect_to. */
+    public function register_login_intro() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only login presentation.
+        $context = $_GET['wp_app'] ?? '';
+        if ( isset( $_REQUEST['interim-login'] ) || ! is_string( $context ) || wp_unslash( $context ) !== $this->router->get_url_path() || '404' === Settings::get_anonymous_access() ) {
+            return;
+        }
+
+        add_action(
+            'login_enqueue_scripts',
+            static function () {
+                wp_enqueue_style( 'wp-app-login', wp_app_get_asset_url( 'wp-app-login.css' ), [ 'login' ], WP_APP_VERSION );
+            }
+        );
+        add_filter( 'login_message', [ $this, 'prepend_login_intro' ] );
+    }
+
+    /** Keep WordPress notices between the introduction and the login form. */
+    public function prepend_login_intro( $message ) {
+        $name        = $this->get_app_name();
+        $icon        = $this->get_my_apps_icon_data();
+        $description = Settings::get_plugin_description( $this->template_directory );
+        $html        = '<div class="wp-app-login-intro"><strong>';
+        if ( ! empty( $icon['icon_url'] ) ) {
+            $html .= '<img width="24" height="24" alt="" src="' . esc_url( $icon['icon_url'] ) . '">';
+        } elseif ( ! empty( $icon['dashicon'] ) ) {
+            $html .= '<span class="dashicons ' . esc_attr( $icon['dashicon'] ) . '" aria-hidden="true"></span>';
+        }
+        /* translators: %s: App name. */
+        $html .= sprintf( esc_html__( 'Curious about %s?', 'wp-app' ), esc_html( $name ) ) . '</strong>';
+        if ( '' !== $description ) {
+            $html .= '<span>' . esc_html( $description ) . '</span>';
+        }
+        $html .= '<span>' . esc_html__( 'You can have your own, too.', 'wp-app' ) . '</span>';
+        $html .= '<a rel="noreferrer" href="' . esc_url( $this->app_url, [ 'https', 'http' ] ) . '">';
+        /* translators: %s: App name. */
+        $html .= sprintf( esc_html__( 'Explore %s →', 'wp-app' ), esc_html( $name ) ) . '</a></div>';
+        return $html . $message;
     }
 
     /**

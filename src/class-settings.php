@@ -1327,6 +1327,18 @@ class Settings {
         return ucwords( str_replace( [ '-', '_' ], ' ', $slug ) );
     }
 
+    /** Read the translated description only when an app introduction is shown. */
+    public static function get_plugin_description( $path ) {
+        $slug = self::get_wp_content_plugin_slug( $path );
+        $file = $slug ? self::find_plugin_file( $slug ) : '';
+        if ( ! $file || ! function_exists( 'get_plugin_data' ) ) {
+            return '';
+        }
+
+        $data = get_plugin_data( $file, false, true );
+        return wp_strip_all_tags( $data['Description'] ?? '' );
+    }
+
     /**
      * Get plugin metadata from a path inside a plugin folder.
      *
