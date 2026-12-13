@@ -561,7 +561,7 @@ class Router {
     /** Build the login link separately from its post-login destination. */
     public function get_login_url( $request_path = '' ) {
         $url = wp_login_url( home_url( '/' . $this->url_path . '/' . ltrim( $request_path, '/' ) ) );
-        return $this->login_context ? add_query_arg( 'wp_app', rawurlencode( $this->url_path ), $url ) : $url;
+        return $this->login_context && Settings::get_settings()['show_login_intro'] ? add_query_arg( 'wp_app', rawurlencode( $this->url_path ), $url ) : $url;
     }
 
     /**

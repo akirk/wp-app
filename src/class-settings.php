@@ -113,6 +113,7 @@ class Settings {
             'only_show_active_app'              => true,
             'show_inactive_apps_in_overflow'    => true,
             'sort_overflow_menu_alphabetically' => false,
+            'show_login_intro'                  => true,
             'anonymous_access'                  => 'auto',
             'provider'                          => '',
             'app_order'                         => [],
@@ -594,6 +595,7 @@ class Settings {
             'only_show_active_app'              => ! empty( $value['only_show_active_app'] ),
             'show_inactive_apps_in_overflow'    => ! empty( $value['show_inactive_apps_in_overflow'] ),
             'sort_overflow_menu_alphabetically' => ! empty( $value['sort_overflow_menu_alphabetically'] ),
+            'show_login_intro'                  => ! isset( $value['show_login_intro'] ) || ! empty( $value['show_login_intro'] ),
             'anonymous_access'                  => isset( $value['anonymous_access'] ) && in_array( $value['anonymous_access'], [ 'auto', '404', 'redirect' ], true ) ? $value['anonymous_access'] : 'auto',
             'provider'                          => isset( $value['provider'] ) ? self::sanitize_provider_plugin_file( $value['provider'] ) : '',
             'app_order'                         => $order,
@@ -753,7 +755,6 @@ class Settings {
                     </div>
                 </dialog>
                 <table class="form-table" role="presentation">
-                    <?php if ( self::is_login_url_modified() || in_array( $settings['anonymous_access'], [ '404', 'redirect' ], true ) ) : ?>
                     <tr>
                         <th scope="row"><label for="wp-app-anonymous-access"><?php echo esc_html__( 'Login redirects' ); ?></label></th>
                         <td>
@@ -762,10 +763,20 @@ class Settings {
                                 <option value="404" <?php selected( $settings['anonymous_access'], '404' ); ?>><?php echo esc_html__( 'Return 404' ); ?></option>
                                 <option value="redirect" <?php selected( $settings['anonymous_access'], 'redirect' ); ?>><?php echo esc_html__( 'Redirect to login' ); ?></option>
                             </select>
-                            <p class="description" id="wp-app-anonymous-access-description"><?php echo esc_html__( 'Applies to all WP Apps on this site. Automatic treats a modified login URL as an indication that it should stay hidden. Choose Redirect to login to allow redirects to a custom login or SSO page. With 404 responses, visitors must sign in before opening an app. Public apps remain public.' ); ?></p>
+                            <p class="description" id="wp-app-anonymous-access-description"><?php echo esc_html__( 'Choose Return 404 to stop login redirects for all private apps. Visitors must sign in before opening them. Automatic returns a 404 only when the login URL has changed. Public apps remain public.' ); ?></p>
                         </td>
                     </tr>
-                    <?php endif; ?>
+                    <tr>
+                        <th scope="row"><?php echo esc_html__( 'Login screen' ); ?></th>
+                        <td>
+                            <input type="hidden" name="<?php echo esc_attr( self::OPTION ); ?>[show_login_intro]" value="0">
+                            <label for="wp-app-login-intro">
+                                <input type="checkbox" id="wp-app-login-intro" name="<?php echo esc_attr( self::OPTION ); ?>[show_login_intro]" value="1" <?php checked( $settings['show_login_intro'] ); ?>>
+                                <?php echo esc_html__( 'Show app introductions on the login screen' ); ?>
+                            </label>
+                            <p class="description"><?php echo esc_html__( 'When a private app redirects visitors to login, show its description and a link to its public page if available.' ); ?></p>
+                        </td>
+                    </tr>
                     <?php $providers = self::get_wp_app_providers( $apps ); ?>
                     <?php $loaded_provider = self::get_loaded_wp_app_provider( $apps ); ?>
                     <tr>

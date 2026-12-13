@@ -592,7 +592,10 @@ class WpApp {
     public function register_login_intro() {
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only login presentation.
         $context = $_GET['wp_app'] ?? '';
-        if ( isset( $_REQUEST['interim-login'] ) || ! is_string( $context ) || wp_unslash( $context ) !== $this->router->get_url_path() || '404' === Settings::get_anonymous_access() ) {
+        if ( isset( $_REQUEST['interim-login'] ) || ! is_string( $context ) || wp_unslash( $context ) !== $this->router->get_url_path() ) {
+            return;
+        }
+        if ( ! Settings::get_settings()['show_login_intro'] || '404' === Settings::get_anonymous_access() ) {
             return;
         }
 

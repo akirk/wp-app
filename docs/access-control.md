@@ -33,6 +33,10 @@ The introduction uses the app name, optional icon and the plugin description
 when available. It stays hidden for regular logins and under the anonymous
 404 policy. The identifier only selects presentation and grants no access.
 
+Under **Settings → WP Apps → Login screen**, clear **Show app introductions
+on the login screen** to disable introductions for all apps while keeping
+login redirects. This also suppresses introductions on previously shared links.
+
 ### Require Specific Capability
 
 Restrict to users with specific capabilities:
@@ -56,7 +60,8 @@ link. This can be overridden under **Settings → WP Apps → Login redirects**,
 for example to allow redirects to a public custom login or SSO page.
 HTTPS-only changes are ignored.
 
-With 404 responses, visitors must sign in before opening the app, including after
+Choose **Return 404** to disable redirects on any site, even with the standard
+login URL. Visitors must sign in before opening the app, including after
 session expiry. The check runs before canonical redirects and covers query-string
 URLs and nonexistent routes. Public routes, signed-in permissions, REST access,
 and public media URLs are unchanged.
