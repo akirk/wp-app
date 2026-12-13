@@ -53,8 +53,8 @@ $app->require_capability( 'access_my_app' );
 Under **Settings → WP Apps → Login redirects**, choose how private apps
 respond to signed-out visitors.
 
-- **Redirect to login with app introduction** shows the introduction for apps with an `app_url`.
-- **Redirect to login without app introduction** also hides introductions on previously shared login links.
+- **Redirect to login (show app link)** shows the introduction for apps with an `app_url`.
+- **Redirect to login (hide app link)** also hides introductions on previously shared login links.
 - **Return 404** keeps the login URL hidden and sends a non-cacheable 404 without a login link.
 
 Until a choice is saved, sites using the previous automatic setting and new
