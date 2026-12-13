@@ -33,10 +33,6 @@ The introduction uses the app name, optional icon and the plugin description
 when available. It stays hidden for regular logins and under the anonymous
 404 policy. The identifier only selects presentation and grants no access.
 
-Under **Settings → WP Apps → Login screen**, clear **Show app introductions
-on the login screen** to disable introductions for all apps while keeping
-login redirects. This also suppresses introductions on previously shared links.
-
 ### Require Specific Capability
 
 Restrict to users with specific capabilities:
@@ -54,14 +50,19 @@ $app->require_capability( 'access_my_app' );
 
 ### Login redirects
 
-Restricted apps normally redirect anonymous visitors to login. If the login URL
-is modified, by default wp-app returns a non-cacheable 404 without a login
-link. This can be overridden under **Settings → WP Apps → Login redirects**,
-for example to allow redirects to a public custom login or SSO page.
-HTTPS-only changes are ignored.
+Under **Settings → WP Apps → Login redirects**, choose how private apps
+respond to signed-out visitors.
 
-Choose **Return 404** to disable redirects on any site, even with the standard
-login URL. Visitors must sign in before opening the app, including after
+- **Redirect to login with app introduction** shows the introduction for apps with an `app_url`.
+- **Redirect to login without app introduction** also hides introductions on previously shared login links.
+- **Return 404** keeps the login URL hidden and sends a non-cacheable 404 without a login link.
+
+Until a choice is saved, sites using the previous automatic setting and new
+sites default to Return 404 when the login URL is modified, ignoring HTTPS-only
+changes. Otherwise they redirect with introductions enabled unless previously
+disabled. Saving the settings makes the displayed choice explicit.
+
+With Return 404, visitors must sign in before opening the app, including after
 session expiry. The check runs before canonical redirects and covers query-string
 URLs and nonexistent routes. Public routes, signed-in permissions, REST access,
 and public media URLs are unchanged.

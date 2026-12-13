@@ -552,6 +552,12 @@ class Settings {
         $apps  = [];
         $order = [];
 
+        // Map the combined control to the existing settings for older providers.
+        if ( isset( $value['login_behavior'] ) && in_array( $value['login_behavior'], [ 'redirect', 'redirect_plain', '404' ], true ) ) {
+            $value['anonymous_access'] = '404' === $value['login_behavior'] ? '404' : 'redirect';
+            $value['show_login_intro'] = 'redirect' === $value['login_behavior'];
+        }
+
         if ( isset( $value['app_order'] ) && is_array( $value['app_order'] ) ) {
             foreach ( $value['app_order'] as $app_path ) {
                 $app_path = self::sanitize_app_path( $app_path );
@@ -623,9 +629,13 @@ class Settings {
         if ( ! current_user_can( 'manage_options' ) ) {
             return;
         }
-        $settings = self::get_settings();
-        $apps     = self::get_registered_apps();
-        $config   = [
+        $settings       = self::get_settings();
+        $login_behavior = self::get_anonymous_access();
+        if ( 'redirect' === $login_behavior && ! $settings['show_login_intro'] ) {
+            $login_behavior = 'redirect_plain';
+        }
+        $apps   = self::get_registered_apps();
+        $config = [
             'ajaxUrl'       => admin_url( 'admin-ajax.php' ),
             'nonce'         => wp_create_nonce( 'wp-app-admin-bar-refresh' ),
             'dashicons'     => self::get_dashicon_options(),
@@ -758,23 +768,12 @@ class Settings {
                     <tr>
                         <th scope="row"><label for="wp-app-anonymous-access"><?php echo esc_html__( 'Login redirects' ); ?></label></th>
                         <td>
-                            <select id="wp-app-anonymous-access" name="<?php echo esc_attr( self::OPTION ); ?>[anonymous_access]" aria-describedby="wp-app-anonymous-access-description">
-                                <option value="auto" <?php selected( $settings['anonymous_access'], 'auto' ); ?>><?php echo esc_html__( 'Automatic (404 when the login URL is modified)' ); ?></option>
-                                <option value="404" <?php selected( $settings['anonymous_access'], '404' ); ?>><?php echo esc_html__( 'Return 404' ); ?></option>
-                                <option value="redirect" <?php selected( $settings['anonymous_access'], 'redirect' ); ?>><?php echo esc_html__( 'Redirect to login' ); ?></option>
+                            <select id="wp-app-anonymous-access" name="<?php echo esc_attr( self::OPTION ); ?>[login_behavior]" aria-describedby="wp-app-anonymous-access-description">
+                                <option value="redirect" <?php selected( $login_behavior, 'redirect' ); ?>><?php echo esc_html__( 'Redirect to login with app introduction' ); ?></option>
+                                <option value="redirect_plain" <?php selected( $login_behavior, 'redirect_plain' ); ?>><?php echo esc_html__( 'Redirect to login without app introduction' ); ?></option>
+                                <option value="404" <?php selected( $login_behavior, '404' ); ?>><?php echo esc_html__( 'Return 404' ); ?></option>
                             </select>
-                            <p class="description" id="wp-app-anonymous-access-description"><?php echo esc_html__( 'Choose Return 404 to stop login redirects for all private apps. Visitors must sign in before opening them. Automatic returns a 404 only when the login URL has changed. Public apps remain public.' ); ?></p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><?php echo esc_html__( 'Login screen' ); ?></th>
-                        <td>
-                            <input type="hidden" name="<?php echo esc_attr( self::OPTION ); ?>[show_login_intro]" value="0">
-                            <label for="wp-app-login-intro">
-                                <input type="checkbox" id="wp-app-login-intro" name="<?php echo esc_attr( self::OPTION ); ?>[show_login_intro]" value="1" <?php checked( $settings['show_login_intro'] ); ?>>
-                                <?php echo esc_html__( 'Show app introductions on the login screen' ); ?>
-                            </label>
-                            <p class="description"><?php echo esc_html__( 'When a private app redirects visitors to login, show its description and a link to its public page if available.' ); ?></p>
+                            <p class="description" id="wp-app-anonymous-access-description"><?php echo esc_html__( 'Applies to private apps on this site. Introductions appear when an app provides a public link. With Return 404, visitors must sign in before opening the app.' ); ?></p>
                         </td>
                     </tr>
                     <?php $providers = self::get_wp_app_providers( $apps ); ?>

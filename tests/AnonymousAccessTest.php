@@ -186,7 +186,7 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
         $settings = Settings::sanitize_settings( [ 'anonymous_access' => [ '404' ] ] );
         $this->assertSame( 'auto', $settings['anonymous_access'] );
         $GLOBALS['__wp_app_test_current_user_can']            = true;
-        $GLOBALS['__wp_app_test_options'][ Settings::OPTION ] = [ 'anonymous_access' => 'redirect' ];
+        $GLOBALS['__wp_app_test_login_url']                   = 'https://example.org/secret-login/';
         ob_start();
         try {
             Settings::render_settings_page();
@@ -195,12 +195,28 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
             ob_end_clean();
         }
         $this->assertStringContainsString( 'id="wp-app-anonymous-access"', $output );
-        $this->assertMatchesRegularExpression( '/value="redirect"\s+selected="selected"/', $output );
-        $this->assertStringContainsString( 'Automatic (404 when the login URL is modified)', $output );
+        $this->assertMatchesRegularExpression( '/value="404"\s+selected="selected"/', $output );
+        $this->assertStringNotContainsString( 'value="auto"', $output );
     }
 
-    public function test_default_login_settings_are_available_without_a_login_plugin() {
-        $GLOBALS['__wp_app_test_current_user_can'] = true;
+    public static function loginChoices() {
+        return [
+            [ 'redirect', 'redirect', true ],
+            [ 'redirect_plain', 'redirect', false ],
+            [ '404', '404', false ],
+        ];
+    }
+
+    /**
+     * Each dropdown option must persist and remain selected on reload.
+     *
+     * @dataProvider loginChoices
+     */
+    public function test_login_choice_round_trip( $choice, $access, $intro ) {
+        $GLOBALS['__wp_app_test_current_user_can']            = true;
+        $GLOBALS['__wp_app_test_options'][ Settings::OPTION ] = Settings::sanitize_settings( [ 'login_behavior' => $choice ] );
+        $this->assertSame( $access, Settings::get_anonymous_access() );
+        $this->assertSame( $intro, Settings::get_settings()['show_login_intro'] );
         ob_start();
         try {
             Settings::render_settings_page();
@@ -209,7 +225,7 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
             ob_end_clean();
         }
         $this->assertStringContainsString( 'id="wp-app-anonymous-access"', $output );
-        $this->assertMatchesRegularExpression( '/id="wp-app-login-intro"[^>]+checked="checked"/', $output );
+        $this->assertMatchesRegularExpression( '/value="' . $choice . '"\s+selected="selected"/', $output );
     }
 
     public function test_disabling_intros_keeps_login_redirects_and_ignores_old_app_links() {
