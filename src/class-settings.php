@@ -773,7 +773,7 @@ class Settings {
                                 <option value="redirect_plain" <?php selected( $login_behavior, 'redirect_plain' ); ?>><?php echo esc_html__( 'Redirect to login (hide app link)' ); ?></option>
                                 <option value="404" <?php selected( $login_behavior, '404' ); ?>><?php echo esc_html__( 'Return 404' ); ?></option>
                             </select>
-                            <p class="description" id="wp-app-anonymous-access-description"><?php echo esc_html__( 'For private apps, redirect visitors to login with or without a link to the app’s public page. Showing the link also displays the app’s icon and description when available. Choose Return 404 to keep the login URL hidden.' ); ?></p>
+                            <p class="description" id="wp-app-anonymous-access-description"><?php echo esc_html__( 'The app link takes visitors to the app’s public page and appears above the login form alongside the app’s icon and description.' ); ?></p>
                         </td>
                     </tr>
                     <?php $providers = self::get_wp_app_providers( $apps ); ?>
