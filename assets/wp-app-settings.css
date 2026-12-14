@@ -157,7 +157,8 @@
 .wp-app-settings-preview-desktop {
     align-items: center;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
 }
 
 .wp-app-settings-tile {
@@ -442,4 +443,21 @@
 
 .wp-app-profile-address {
     overflow-wrap: anywhere;
+}
+
+.wp-app-settings-divider {
+    align-self: stretch;
+    align-items: center;
+    border-left: 2px solid #a7aaad;
+    cursor: ew-resize;
+    display: flex;
+    font-size: 12px;
+    margin-left: 6px;
+    flex-shrink: 0;
+    padding: 0 8px;
+}
+
+.wp-app-settings-divider:focus-visible {
+    outline: 2px solid #72aee6;
+    outline-offset: 3px;
 }

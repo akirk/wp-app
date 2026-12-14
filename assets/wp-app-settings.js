@@ -61,6 +61,19 @@
         function ordered(place) {
             return orders[place].map(path => models.find(model => model.path === path)).filter(Boolean);
         }
+        function desktopApps() {
+            const list = ordered('desktop');
+            return list.filter(model => visible(model, 'desktop')).concat(list.filter(model => !visible(model, 'desktop') && visible(model, 'launcher')));
+        }
+        function previewApps(place) {
+            return place === 'desktop' ? desktopApps() : ordered(place).filter(model => visible(model, place));
+        }
+        function setBoundary(list, count) {
+            const paths = list.map(model => model.path);
+            orders.desktop = paths.concat(orders.desktop.filter(path => !paths.includes(path)));
+            list.forEach((model, index) => { model.fields.pin_to_desktop.checked = index < count; });
+            changed();
+        }
         function render() {
             models.forEach(function (model) {
                 model.row.querySelector('[data-app-name]').textContent = model.row.dataset.defaultTitle;
@@ -69,7 +82,8 @@
             });
             ['launcher', 'desktop'].forEach(function (place) {
                 const preview = root.querySelector('[data-navigation-preview="' + place + '"]');
-                const tiles = ordered(place).filter(model => visible(model, place)).map(function (model) {
+                const list = previewApps(place);
+                const tiles = list.map(function (model) {
                     const button = document.createElement('button');
                     button.type = 'button'; button.className = 'wp-app-settings-tile';
                     button.dataset.editApp = model.path; button.draggable = true;
@@ -80,6 +94,23 @@
                     }
                     return button;
                 });
+                if (place === 'desktop' && list.length) {
+                    const count = list.filter(model => visible(model, 'desktop')).length;
+                    const divider = document.createElement('span');
+                    divider.className = 'wp-app-settings-divider';
+                    divider.dataset.pinDivider = '';
+                    divider.draggable = true;
+                    divider.tabIndex = 0;
+                    divider.setAttribute('role', 'separator');
+                    divider.setAttribute('aria-orientation', 'vertical');
+                    divider.setAttribute('aria-label', config.pinBoundary);
+                    divider.setAttribute('aria-valuemin', '0');
+                    divider.setAttribute('aria-valuemax', String(list.length));
+                    divider.setAttribute('aria-valuenow', String(count));
+                    divider.title = config.pinBoundary;
+                    divider.textContent = config.overflow;
+                    tiles.splice(count, 0, divider);
+                }
                 preview.replaceChildren(...tiles);
                 const empty = root.querySelector('[data-empty-preview="' + place + '"]');
                 empty.hidden = tiles.length > 0; empty.textContent = place === 'desktop' ? config.emptyDesktop : config.emptyLauncher;
@@ -96,7 +127,7 @@
             });
             if (active) {
                 dialog.querySelector('h2').textContent = active.model.row.dataset.defaultTitle;
-                const available = ordered(active.place).filter(model => visible(model, active.place));
+                const available = previewApps(active.place);
                 const index = available.indexOf(active.model);
                 dialog.querySelector('[data-move="-1"]').disabled = index <= 0;
                 dialog.querySelector('[data-move="1"]').disabled = index < 0 || index >= available.length - 1;
@@ -232,6 +263,12 @@
             if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
         });
         function move(place, path, targetPath, after) {
+            if (place === 'desktop') {
+                const paths = desktopApps().map(model => model.path);
+                orders.desktop = paths.concat(orders.desktop.filter(item => !paths.includes(item)));
+                const target = models.find(model => model.path === targetPath);
+                models.find(model => model.path === path).fields.pin_to_desktop.checked = visible(target, 'desktop');
+            }
             const order = orders[place];
             order.splice(order.indexOf(path), 1);
             order.splice(order.indexOf(targetPath) + (after ? 1 : 0), 0, path);
@@ -242,7 +279,7 @@
             if (button) openEditor(button);
             const moveButton = event.target.closest('[data-move]');
             if (moveButton && active) {
-                const list = ordered(active.place).filter(model => visible(model, active.place));
+                const list = previewApps(active.place);
                 const index = list.indexOf(active.model); const delta = Number(moveButton.dataset.move);
                 if (list[index + delta]) move(active.place, active.model.path, list[index + delta].path, delta > 0);
             }
@@ -259,16 +296,31 @@
             } else if (event.target.name) changed();
         });
         root.addEventListener('keydown', function (event) {
+            if (event.target.matches('[data-pin-divider]') && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+                event.preventDefault();
+                const list = desktopApps();
+                const count = list.filter(model => visible(model, 'desktop')).length;
+                const next = event.key === 'Home' ? 0 : event.key === 'End' ? list.length : count + (event.key === 'ArrowLeft' ? -1 : 1);
+                setBoundary(list, Math.max(0, Math.min(list.length, next)));
+                root.querySelector('[data-pin-divider]').focus();
+                return;
+            }
             const button = event.target.closest('[data-edit-app]');
             if (!button || !event.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
             event.preventDefault();
             const place = button.closest('[data-navigation-preview]').dataset.navigationPreview;
             const delta = ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 1;
-            const list = ordered(place).filter(model => visible(model, place));
+            const list = previewApps(place);
             const other = list[list.findIndex(model => model.path === button.dataset.editApp) + delta];
             if (other) { move(place, button.dataset.editApp, other.path, delta > 0); Array.from(root.querySelectorAll('[data-navigation-preview="' + place + '"] [data-edit-app]')).find(item => item.dataset.editApp === button.dataset.editApp).focus(); }
         });
         root.addEventListener('dragstart', function (event) {
+            if (event.target.matches('[data-pin-divider]')) {
+                dragging = { divider: true, place: 'desktop' };
+                event.dataTransfer.setData('text/plain', 'pin-divider');
+                event.dataTransfer.effectAllowed = 'move';
+                return;
+            }
             const button = event.target.closest('[data-edit-app]');
             if (!button) return;
             dragging = { path: button.dataset.editApp, place: button.closest('[data-navigation-preview]').dataset.navigationPreview };
@@ -279,10 +331,22 @@
             if (dragging && preview && preview.dataset.navigationPreview === dragging.place) event.preventDefault();
         });
         root.addEventListener('drop', function (event) {
+            const divider = event.target.closest('[data-pin-divider]');
+            if (divider && dragging && !dragging.divider && dragging.place === 'desktop') {
+                event.preventDefault();
+                const rect = divider.getBoundingClientRect();
+                const model = models.find(item => item.path === dragging.path);
+                model.fields.pin_to_desktop.checked = event.clientX <= rect.left + rect.width / 2;
+                dragging = null; changed(); return;
+            }
             const button = event.target.closest('[data-edit-app]');
             if (!dragging || !button || button.closest('[data-navigation-preview]').dataset.navigationPreview !== dragging.place) return;
             event.preventDefault();
-            if (button.dataset.editApp !== dragging.path) {
+            if (dragging.divider) {
+                const list = desktopApps();
+                const rect = button.getBoundingClientRect();
+                setBoundary(list, list.findIndex(model => model.path === button.dataset.editApp) + (event.clientX > rect.left + rect.width / 2 ? 1 : 0));
+            } else if (button.dataset.editApp !== dragging.path) {
                 const rect = button.getBoundingClientRect();
                 move(dragging.place, dragging.path, button.dataset.editApp, event.clientX > rect.left + rect.width / 2);
             }

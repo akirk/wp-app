@@ -43,6 +43,11 @@ jobs:
             const apps = {
               'cook-app': { url: 'https://github.com/akirk/cook-app', ref: 'dist/main', file: 'cook-app.php' },
               'travel-app': { url: 'https://github.com/akirk/travel-app', ref: 'dist/main', file: 'travel-app.php' },
+              'family-wiki': { url: 'https://github.com/akirk/family-wiki', ref: 'dist/main', file: 'family-wiki.php' },
+              'flight-log': { url: 'https://github.com/akirk/flight-log', ref: 'dist/main', file: 'flight-log.php' },
+              'households': { url: 'https://github.com/akirk/households', ref: 'dist/main', file: 'households.php' },
+              'personal-crm': { url: 'https://github.com/akirk/personal-crm', ref: 'dist/main', file: 'personal-crm.php' },
+              'memex': { url: 'https://github.com/akirk/memex', ref: 'dist/main', file: 'memex.php' },
             };
             const branch = { resource: 'git:directory', url: `https://github.com/${ owner }/${ repo }`, ref: headRef, refType: 'branch' };
 
@@ -128,6 +133,12 @@ jobs:
                 names: [ 'cook-app', 'travel-app' ],
                 landingPage: '/wp-admin/',
                 note: 'Shared launcher grid, independent desktop pins, and the WP Apps settings editor.',
+              },
+              {
+                label: 'Seven apps',
+                names: [ 'cook-app', 'travel-app', 'family-wiki', 'flight-log', 'households', 'personal-crm', 'memex' ],
+                landingPage: '/wp-admin/options-general.php?page=wp-apps',
+                note: 'Five default pins and two overflow apps. Move the divider or drag apps across it to change pinning.',
               },
               {
                 label: 'Two apps and My Apps',

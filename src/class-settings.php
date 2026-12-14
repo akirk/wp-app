@@ -667,6 +667,8 @@ class Settings {
             'launcher'      => __( 'Launcher' ),
             'hidden'        => __( 'Hidden from launcher' ),
             'pinned'        => __( 'Pinned to desktop' ),
+            'overflow'      => __( 'Overflow' ),
+            'pinBoundary'   => __( 'Drag or use Left and Right arrow keys to choose how many apps stay pinned.' ),
             'emptyLauncher' => __( 'No apps in the launcher. Enable Show in launcher in an app’s options.' ),
             'emptyDesktop'  => __( 'No pinned icons. Pin an app using the menu below.' ),
             'moveEarlier'   => __( 'Move earlier' ),
@@ -763,7 +765,7 @@ class Settings {
                 </details>
                 <details class="wp-app-settings-section" open>
                     <summary><h2><?php echo esc_html__( 'Desktop top bar' ); ?></h2></summary>
-                    <p><?php echo esc_html__( 'Up to five apps are pinned by default when space allows. Select an icon to unpin it, or add an app below. Unpinned apps stay in the launcher.' ); ?></p>
+                    <p><?php echo esc_html__( 'Drag apps or move the divider to choose what stays pinned. Five apps are pinned by default; fewer may fit on smaller screens.' ); ?></p>
                     <p><?php echo esc_html__( 'When all launcher apps are visible in the top bar, the dropdown shows only WP Apps settings. Otherwise, and on mobile, it shows the launcher.' ); ?></p>
                     <?php self::render_navigation_preview( 'desktop' ); ?>
                     <p><label for="wp-app-add-pin"><?php echo esc_html__( 'Add another app' ); ?></label>
