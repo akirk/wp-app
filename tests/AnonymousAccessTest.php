@@ -202,6 +202,7 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
     public static function loginChoices() {
         return [
             [ 'redirect', 'redirect', true ],
+            [ 'landing', 'redirect', true ],
             [ 'redirect_plain', 'redirect', false ],
             [ '404', '404', false ],
         ];
@@ -217,6 +218,7 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
         $GLOBALS['__wp_app_test_options'][ Settings::OPTION ] = Settings::sanitize_settings( [ 'login_behavior' => $choice ] );
         $this->assertSame( $access, Settings::get_anonymous_access() );
         $this->assertSame( $intro, Settings::get_settings()['show_login_intro'] );
+        $this->assertSame( 'landing' === $choice, Settings::get_settings()['show_login_landing'] );
         ob_start();
         try {
             Settings::render_settings_page();
@@ -275,6 +277,7 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
      * @dataProvider loginContexts
      */
     public function test_login_redirect_preserves_deep_link_and_optional_app_context( $config, $context ) {
+        $GLOBALS['__wp_app_test_options'][ Settings::OPTION ] = Settings::sanitize_settings( [ 'login_behavior' => 'redirect' ] );
         $app    = new WpApp( '', 'private-app', $config );
         $router = $app->get_router();
         try {

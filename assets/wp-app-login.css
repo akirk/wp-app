@@ -17,3 +17,16 @@
 	color: #2271b1;
 	text-decoration: underline;
 }
+
+.wp-app-landing-intro .wp-app-login-intro strong {
+	font-size: inherit;
+}
+
+.wp-app-login-intro strong > img {
+	width: 24px;
+	height: 24px;
+	max-width: 24px;
+	flex: 0 0 24px;
+	margin: 0;
+	object-fit: contain;
+}

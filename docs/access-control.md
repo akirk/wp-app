@@ -33,6 +33,18 @@ The introduction uses the app name, optional icon and the plugin description
 when available. It stays hidden for regular logins and under the anonymous
 404 policy. The identifier only selects presentation and grants no access.
 
+### Optional app landing page
+
+Choose **Show explanatory page with app link** under **Settings → WP Apps → Login
+redirects** to show signed-out visitors a page in the active WordPress theme.
+For apps with an `app_url`, it includes the same introduction as the login snippet: app icon, “Curious about [app name]?”,
+plugin description when available, “You can have your own, too.” and an
+“Explore [app name] →” link to `app_url`. A separate login link preserves the
+requested app destination.
+When `app_url` is omitted, the owning plugin’s Plugin URI is used instead.
+Apps without either website URL continue to redirect to login. This is the default when no login behavior has been chosen and the login URL is unmodified.
+Previously saved login choices are preserved.
+
 ### Require Specific Capability
 
 Restrict to users with specific capabilities:
@@ -53,14 +65,15 @@ $app->require_capability( 'access_my_app' );
 Under **Settings → WP Apps → Login redirects**, choose how private apps
 respond to signed-out visitors.
 
+- **Show explanatory page with app link** shows the themed landing page for apps with an `app_url`.
 - **Redirect to login (show app link)** shows the introduction for apps with an `app_url`.
 - **Redirect to login (hide app link)** also hides introductions on previously shared login links.
 - **Return 404** keeps the login URL hidden and sends a non-cacheable 404 without a login link.
 
 Until a choice is saved, sites using the previous automatic setting and new
 sites default to Return 404 when the login URL is modified, ignoring HTTPS-only
-changes. Otherwise they redirect with introductions enabled unless previously
-disabled. Saving the settings makes the displayed choice explicit.
+changes. Otherwise they show the explanatory page for apps with an `app_url`,
+unless a previous login behavior was explicitly saved. Saving the settings makes the displayed choice explicit.
 
 With Return 404, visitors must sign in before opening the app, including after
 session expiry. The check runs before canonical redirects and covers query-string

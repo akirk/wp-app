@@ -11,6 +11,7 @@ if ( class_exists( 'WpApp\Router' ) ) {
  */
 class Router {
     private $login_context                 = false;
+    private $login_landing_renderer        = null;
     private $routes                        = [];
     private $template_directory            = '';
     private $url_path                      = 'app';
@@ -554,8 +555,9 @@ class Router {
     }
 
     /** Include this app's identifier on login links. */
-    public function enable_login_context() {
-        $this->login_context = true;
+    public function enable_login_context( $landing_renderer = null ) {
+        $this->login_context          = true;
+        $this->login_landing_renderer = $landing_renderer;
     }
 
     /** Build the login link separately from its post-login destination. */
@@ -574,6 +576,11 @@ class Router {
         if ( ! is_user_logged_in() ) {
             if ( '404' === Settings::get_anonymous_access() ) {
                 $this->deny_anonymous_access();
+                return;
+            }
+
+            if ( Settings::get_settings()['show_login_landing'] && is_callable( $this->login_landing_renderer ) ) {
+                call_user_func( $this->login_landing_renderer, $this->get_login_url( $request_path ) );
                 return;
             }
 
