@@ -186,7 +186,7 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
         $settings = Settings::sanitize_settings( [ 'anonymous_access' => [ '404' ] ] );
         $this->assertSame( 'auto', $settings['anonymous_access'] );
         $GLOBALS['__wp_app_test_current_user_can']            = true;
-        $GLOBALS['__wp_app_test_options'][ Settings::OPTION ] = [ 'anonymous_access' => 'redirect' ];
+        $GLOBALS['__wp_app_test_login_url']                   = 'https://example.org/secret-login/';
         ob_start();
         try {
             Settings::render_settings_page();
@@ -195,19 +195,30 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
             ob_end_clean();
         }
         $this->assertStringContainsString( 'id="wp-app-anonymous-access"', $output );
-        $this->assertMatchesRegularExpression( '/value="redirect"\s+selected="selected"/', $output );
-        $this->assertStringContainsString( 'Automatic (404 when the login URL is modified)', $output );
+        $this->assertMatchesRegularExpression( '/value="404"\s+selected="selected"/', $output );
+        $this->assertStringNotContainsString( 'value="auto"', $output );
+    }
+
+    public static function loginChoices() {
+        return [
+            [ 'redirect', 'redirect', true ],
+            [ 'landing', 'redirect', true ],
+            [ 'redirect_plain', 'redirect', false ],
+            [ '404', '404', false ],
+        ];
     }
 
     /**
-     * Show the control only when relevant, retaining access to saved overrides.
+     * Each dropdown option must persist and remain selected on reload.
      *
-     * @dataProvider settingVisibility
+     * @dataProvider loginChoices
      */
-    public function test_setting_visibility( $url, $mode, $visible ) {
+    public function test_login_choice_round_trip( $choice, $access, $intro ) {
         $GLOBALS['__wp_app_test_current_user_can']            = true;
-        $GLOBALS['__wp_app_test_login_url']                   = $url;
-        $GLOBALS['__wp_app_test_options'][ Settings::OPTION ] = [ 'anonymous_access' => $mode ];
+        $GLOBALS['__wp_app_test_options'][ Settings::OPTION ] = Settings::sanitize_settings( [ 'login_behavior' => $choice ] );
+        $this->assertSame( $access, Settings::get_anonymous_access() );
+        $this->assertSame( $intro, Settings::get_settings()['show_login_intro'] );
+        $this->assertSame( 'landing' === $choice, Settings::get_settings()['show_login_landing'] );
         ob_start();
         try {
             Settings::render_settings_page();
@@ -215,16 +226,28 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
         } finally {
             ob_end_clean();
         }
-        $this->assertSame( $visible, false !== strpos( $output, 'id="wp-app-anonymous-access"' ) );
+        $this->assertStringContainsString( 'id="wp-app-anonymous-access"', $output );
+        $this->assertMatchesRegularExpression( '/value="' . $choice . '"\s+selected="selected"/', $output );
     }
 
-    public static function settingVisibility() {
-        return [
-            [ 'https://example.org/wp-login.php', 'auto', false ],
-            [ 'https://example.org/secret-login/', 'auto', true ],
-            [ 'https://example.org/wp-login.php', '404', true ],
-            [ 'https://example.org/wp-login.php', 'redirect', true ],
-        ];
+    public function test_disabling_intros_keeps_login_redirects_and_ignores_old_app_links() {
+        $GLOBALS['__wp_app_test_options'][ Settings::OPTION ] = Settings::sanitize_settings(
+            [
+                'anonymous_access' => 'redirect',
+                'show_login_intro' => '0',
+            ]
+        );
+        $app = new WpApp( '', 'books', [ 'app_url' => 'https://example.org/about-books/' ] );
+        $this->assertSame( 'redirect', Settings::get_anonymous_access() );
+        $this->assertSame( 'https://example.org/wp-login.php?redirect_to=https%3A%2F%2Fexample.org%2Fbooks%2F', $app->get_router()->get_login_url() );
+
+        $_GET['wp_app'] = 'books';
+        try {
+            do_action( 'login_form_login' );
+            $this->assertSame( 'Notice', apply_filters( 'login_message', 'Notice' ) );
+        } finally {
+            unset( $_GET['wp_app'], $GLOBALS['__wp_app_test_filters']['login_message'] );
+        }
     }
 
     public function test_signed_in_user_without_capability_still_receives_403() {
@@ -241,16 +264,48 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
         $this->assertNull( $GLOBALS['__wp_app_test_anonymous_response'] );
     }
 
-    public function test_default_still_redirects_to_login() {
-        $router = new Router( '', 'private-app' );
-        $router->set_required_capability( 'read' );
+    public static function loginContexts() {
+        return [
+            'default'  => [ [], '' ],
+            'opted in' => [ [ 'app_url' => 'https://example.org/about/' ], '&wp_app=private-app' ],
+        ];
+    }
+
+    /**
+     * App context must leave the post-login destination intact.
+     *
+     * @dataProvider loginContexts
+     */
+    public function test_login_redirect_preserves_deep_link_and_optional_app_context( $config, $context ) {
+        $GLOBALS['__wp_app_test_options'][ Settings::OPTION ] = Settings::sanitize_settings( [ 'login_behavior' => 'redirect' ] );
+        $app    = new WpApp( '', 'private-app', $config );
+        $router = $app->get_router();
         try {
             $router->handle_app_request_directly( 'recipe/123' );
             $this->fail( 'Expected login redirect.' );
         } catch ( \RuntimeException $exception ) {
             $this->assertSame( 'Login redirect', $exception->getMessage() );
         }
-        $this->assertStringContainsString( '/wp-login.php?', $GLOBALS['__wp_app_test_anonymous_redirect'] );
+        $this->assertSame(
+            'https://example.org/wp-login.php?redirect_to=https%3A%2F%2Fexample.org%2Fprivate-app%2Frecipe%2F123' . $context,
+            $GLOBALS['__wp_app_test_anonymous_redirect']
+        );
+    }
+
+    public function test_login_intro_selects_only_the_requested_app_and_preserves_notices() {
+        new WpApp( '', 'notes', [ 'app_url' => 'https://example.org/about-notes/' ] );
+        new WpApp( '', 'books', [ 'app_url' => 'https://example.org/about-books/' ] );
+        $_GET['wp_app'] = 'books';
+        try {
+            do_action( 'login_form_login' );
+            $message = apply_filters( 'login_message', '<p>Notice</p>' );
+        } finally {
+            unset( $_GET['wp_app'], $GLOBALS['__wp_app_test_filters']['login_message'] );
+        }
+
+        $this->assertStringContainsString( 'href="https://example.org/about-books/"', $message );
+        $this->assertStringNotContainsString( 'https://example.org/about-notes/', $message );
+        $this->assertStringEndsWith( '<p>Notice</p>', $message );
     }
 
     public function test_restricted_route_in_public_app_honors_policy() {

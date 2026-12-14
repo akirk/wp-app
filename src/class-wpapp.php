@@ -11,6 +11,7 @@ if ( class_exists( 'WpApp\WpApp' ) ) {
  */
 class WpApp {
     private $router;
+    private $app_url = '';
     private $masterbar;
     private $template_directory;
     private $initialized         = false;
@@ -107,6 +108,14 @@ class WpApp {
         // Clear admin bar if requested
         if ( isset( $config['clear_admin_bar'] ) && $config['clear_admin_bar'] ) {
             $this->clear_admin_bar();
+        }
+
+        $this->app_url = ! empty( $config['app_url'] ) && is_string( $config['app_url'] )
+            ? $config['app_url']
+            : Settings::get_plugin_url( $this->template_directory );
+        if ( '' !== $this->app_url ) {
+            $this->router->enable_login_context( [ $this, 'render_login_landing' ] );
+            add_action( 'login_form_login', [ $this, 'register_login_intro' ] );
         }
 
         // Custom app name
@@ -579,6 +588,108 @@ class WpApp {
      */
     private function get_launcher_name() {
         return is_string( $this->launcher ) && '' !== $this->launcher ? $this->launcher : $this->get_app_name();
+    }
+
+    /** Render a virtual public page through the active WordPress theme. */
+    public function render_login_landing( $login_url ) {
+        global $wp_query, $post;
+
+        $content  = '<div class="wp-app-landing-intro">' . $this->prepend_login_intro( '' ) . '</div>';
+        $content .= '<p><a href="' . esc_url( $login_url ) . '">' . esc_html__( 'Log in', 'wp-app' ) . '</a></p>';
+        wp_enqueue_style( 'wp-app-login', wp_app_get_asset_url( 'wp-app-login.css' ), [ 'dashicons' ], WP_APP_VERSION );
+
+        // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Provide the virtual page to the active theme loop.
+        $post = new \WP_Post(
+            (object) [
+				'ID'             => 0,
+				'post_author'    => 0,
+				'post_date'      => current_time( 'mysql' ),
+				'post_date_gmt'  => current_time( 'mysql', true ),
+				'post_title'     => '',
+				'post_content'   => $content,
+				'post_excerpt'   => '',
+				'post_status'    => 'publish',
+				'post_type'      => 'page',
+				'post_name'      => $this->router->get_url_path(),
+				'post_parent'    => 0,
+				'comment_status' => 'closed',
+				'ping_status'    => 'closed',
+				'filter'         => 'raw',
+			]
+        );
+        // This is a theme page, not an isolated app screen. Clear routing context
+        // before theme hooks enqueue assets so WpApp keeps the theme's CSS and JS.
+        unset( $wp_query->query_vars['wp_app_request'], $wp_query->query_vars['wp_app_path'] );
+        $wp_query->posts             = [ $post ];
+        $wp_query->post              = $post;
+        $wp_query->post_count        = 1;
+        $wp_query->found_posts       = 1;
+        $wp_query->current_post      = -1;
+        $wp_query->is_404            = false;
+        $wp_query->is_home           = false;
+        $wp_query->is_archive        = false;
+        $wp_query->is_page           = true;
+        $wp_query->is_singular       = true;
+        $wp_query->queried_object    = $post;
+        $wp_query->queried_object_id = 0;
+        setup_postdata( $post );
+        status_header( 200 );
+        nocache_headers();
+
+        $template = get_page_template();
+        if ( ! $template ) {
+            $template = get_index_template();
+        }
+        if ( $template ) {
+            include $template;
+        } else {
+            get_header();
+            echo '<main>' . wp_kses_post( $content ) . '</main>';
+            get_footer();
+        }
+    }
+
+    /** The app identifier selects presentation only. WordPress handles redirect_to. */
+    public function register_login_intro() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only login presentation.
+        $context = $_GET['wp_app'] ?? '';
+        if ( isset( $_REQUEST['interim-login'] ) || ! is_string( $context ) || wp_unslash( $context ) !== $this->router->get_url_path() ) {
+            return;
+        }
+        if ( ! Settings::get_settings()['show_login_intro'] || '404' === Settings::get_anonymous_access() ) {
+            return;
+        }
+
+        add_action(
+            'login_enqueue_scripts',
+            static function () {
+                wp_enqueue_style( 'wp-app-login', wp_app_get_asset_url( 'wp-app-login.css' ), [ 'login' ], WP_APP_VERSION );
+            }
+        );
+        add_filter( 'login_message', [ $this, 'prepend_login_intro' ] );
+    }
+
+    /** Keep WordPress notices between the introduction and the login form. */
+    public function prepend_login_intro( $message ) {
+        $name        = $this->get_app_name();
+        $icon        = $this->get_my_apps_icon_data();
+        $description = Settings::get_plugin_description( $this->template_directory );
+        $html        = '<div class="wp-app-login-intro"><strong>';
+        if ( ! empty( $icon['icon_url'] ) ) {
+            $html .= '<img width="24" height="24" alt="" src="' . esc_url( $icon['icon_url'] ) . '">';
+        } elseif ( ! empty( $icon['dashicon'] ) ) {
+            $html .= '<span class="dashicons ' . esc_attr( $icon['dashicon'] ) . '" aria-hidden="true"></span>';
+        }
+        /* translators: %s: App name. */
+        $html .= sprintf( esc_html__( 'Curious about %s?', 'wp-app' ), esc_html( $name ) ) . '</strong>';
+        if ( '' !== $description ) {
+            $html .= '<span>' . esc_html( $description ) . '</span>';
+        }
+        $html .= '<span>' . esc_html__( 'You can have your own, too.', 'wp-app' ) . '</span>';
+        $html .= '<a rel="noreferrer" href="' . esc_url( $this->app_url, [ 'https', 'http' ] ) . '">';
+        /* translators: %s: App name. */
+        $html .= sprintf( esc_html__( 'Explore %s →', 'wp-app' ), esc_html( $name ) ) . '</a></div>';
+        return $html . $message;
     }
 
     /**

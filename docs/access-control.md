@@ -22,6 +22,29 @@ $public_app = new WpApp( __DIR__ . '/templates', 'my-app', [
 ] );
 ```
 
+### Optional login introduction
+
+Set `'app_url' => 'https://example.org/about/'` to link to a public page about
+your app from the WordPress login screen. The router adds `wp_app` to the
+login URL and preserves the original destination in `redirect_to`. Use
+`$app->get_router()->get_login_url()` for a manual sign-in link.
+
+The introduction uses the app name, optional icon and the plugin description
+when available. It stays hidden for regular logins and under the anonymous
+404 policy. The identifier only selects presentation and grants no access.
+
+### Optional app landing page
+
+Choose **Show page with app snippet** under **Settings → WP Apps → Logged-out
+behavior** to show signed-out visitors a page in the active WordPress theme.
+For apps with an `app_url`, it includes the same introduction as the login snippet: app icon, “Curious about [app name]?”,
+plugin description when available, “You can have your own, too.” and an
+“Explore [app name] →” link to `app_url`. A separate login link preserves the
+requested app destination.
+When `app_url` is omitted, the owning plugin’s Plugin URI is used instead.
+Apps without either website URL continue to redirect to login. This is the default when no login behavior has been chosen and the login URL is unmodified.
+Previously saved login choices are preserved.
+
 ### Require Specific Capability
 
 Restrict to users with specific capabilities:
@@ -37,15 +60,22 @@ $app->require_capability( 'manage_options' );
 $app->require_capability( 'access_my_app' );
 ```
 
-### Login redirects
+### Logged-out behavior
 
-Restricted apps normally redirect anonymous visitors to login. If the login URL
-is modified, by default wp-app returns a non-cacheable 404 without a login
-link. This can be overridden under **Settings → WP Apps → Login redirects**,
-for example to allow redirects to a public custom login or SSO page.
-HTTPS-only changes are ignored.
+Under **Settings → WP Apps → Logged-out behavior**, choose how private apps
+respond to signed-out visitors.
 
-With 404 responses, visitors must sign in before opening the app, including after
+- **Show page with app snippet** shows the themed landing page for apps with an `app_url`.
+- **Redirect to login (show app snippet)** shows the introduction for apps with an `app_url`.
+- **Redirect to login (hide app snippet)** also hides introductions on previously shared login links.
+- **Return 404** keeps the login URL hidden and sends a non-cacheable 404 without a login link.
+
+Until a choice is saved, sites using the previous automatic setting and new
+sites default to Return 404 when the login URL is modified, ignoring HTTPS-only
+changes. Otherwise they show the explanatory page for apps with an `app_url`,
+unless a previous login behavior was explicitly saved. Saving the settings makes the displayed choice explicit.
+
+With Return 404, visitors must sign in before opening the app, including after
 session expiry. The check runs before canonical redirects and covers query-string
 URLs and nonexistent routes. Public routes, signed-in permissions, REST access,
 and public media URLs are unchanged.

@@ -208,7 +208,7 @@ $app = new WpApp( __DIR__ . '/templates', 'my-app', [
 ] );
 ```
 
-When the login URL is nonstandard, login redirects can be configured under **Settings → WP Apps**; see [Login redirects](access-control.md#login-redirects).
+Logged-out behavior can be configured under **Settings → WP Apps**; see [Logged-out behavior](access-control.md#logged-out-behavior).
 
 ## Related Documentation
 

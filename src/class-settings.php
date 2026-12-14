@@ -113,6 +113,8 @@ class Settings {
             'only_show_active_app'              => true,
             'show_inactive_apps_in_overflow'    => true,
             'sort_overflow_menu_alphabetically' => false,
+            'show_login_intro'                  => true,
+            'show_login_landing'                => true,
             'anonymous_access'                  => 'auto',
             'provider'                          => '',
             'app_order'                         => [],
@@ -161,6 +163,14 @@ class Settings {
 
         if ( ! is_array( $settings ) ) {
             $settings = [];
+        }
+
+        // Preserve choices saved before the explanatory page was introduced.
+        if ( ! array_key_exists( 'show_login_landing', $settings ) && (
+            in_array( $settings['anonymous_access'] ?? 'auto', [ 'redirect', '404' ], true )
+            || ( isset( $settings['show_login_intro'] ) && ! $settings['show_login_intro'] )
+        ) ) {
+            $settings['show_login_landing'] = false;
         }
 
         return array_merge( self::get_default_settings(), $settings );
@@ -551,6 +561,13 @@ class Settings {
         $apps  = [];
         $order = [];
 
+        // Map the combined control to the existing settings for older providers.
+        if ( isset( $value['login_behavior'] ) && in_array( $value['login_behavior'], [ 'redirect', 'redirect_plain', 'landing', '404' ], true ) ) {
+            $value['anonymous_access']   = '404' === $value['login_behavior'] ? '404' : 'redirect';
+            $value['show_login_intro']   = in_array( $value['login_behavior'], [ 'redirect', 'landing' ], true );
+            $value['show_login_landing'] = 'landing' === $value['login_behavior'];
+        }
+
         if ( isset( $value['app_order'] ) && is_array( $value['app_order'] ) ) {
             foreach ( $value['app_order'] as $app_path ) {
                 $app_path = self::sanitize_app_path( $app_path );
@@ -594,6 +611,8 @@ class Settings {
             'only_show_active_app'              => ! empty( $value['only_show_active_app'] ),
             'show_inactive_apps_in_overflow'    => ! empty( $value['show_inactive_apps_in_overflow'] ),
             'sort_overflow_menu_alphabetically' => ! empty( $value['sort_overflow_menu_alphabetically'] ),
+            'show_login_intro'                  => ! isset( $value['show_login_intro'] ) || ! empty( $value['show_login_intro'] ),
+            'show_login_landing'                => isset( $value['show_login_landing'] ) ? ! empty( $value['show_login_landing'] ) : self::get_settings()['show_login_landing'],
             'anonymous_access'                  => isset( $value['anonymous_access'] ) && in_array( $value['anonymous_access'], [ 'auto', '404', 'redirect' ], true ) ? $value['anonymous_access'] : 'auto',
             'provider'                          => isset( $value['provider'] ) ? self::sanitize_provider_plugin_file( $value['provider'] ) : '',
             'app_order'                         => $order,
@@ -621,9 +640,15 @@ class Settings {
         if ( ! current_user_can( 'manage_options' ) ) {
             return;
         }
-        $settings = self::get_settings();
-        $apps     = self::get_registered_apps();
-        $config   = [
+        $settings       = self::get_settings();
+        $login_behavior = self::get_anonymous_access();
+        if ( 'redirect' === $login_behavior && $settings['show_login_landing'] ) {
+            $login_behavior = 'landing';
+        } elseif ( 'redirect' === $login_behavior && ! $settings['show_login_intro'] ) {
+            $login_behavior = 'redirect_plain';
+        }
+        $apps   = self::get_registered_apps();
+        $config = [
             'ajaxUrl'       => admin_url( 'admin-ajax.php' ),
             'nonce'         => wp_create_nonce( 'wp-app-admin-bar-refresh' ),
             'dashicons'     => self::get_dashicon_options(),
@@ -753,19 +778,37 @@ class Settings {
                     </div>
                 </dialog>
                 <table class="form-table" role="presentation">
-                    <?php if ( self::is_login_url_modified() || in_array( $settings['anonymous_access'], [ '404', 'redirect' ], true ) ) : ?>
                     <tr>
-                        <th scope="row"><label for="wp-app-anonymous-access"><?php echo esc_html__( 'Login redirects' ); ?></label></th>
+                        <th scope="row"><label for="wp-app-anonymous-access"><?php echo esc_html__( 'Logged-out behavior' ); ?></label></th>
                         <td>
-                            <select id="wp-app-anonymous-access" name="<?php echo esc_attr( self::OPTION ); ?>[anonymous_access]" aria-describedby="wp-app-anonymous-access-description">
-                                <option value="auto" <?php selected( $settings['anonymous_access'], 'auto' ); ?>><?php echo esc_html__( 'Automatic (404 when the login URL is modified)' ); ?></option>
-                                <option value="404" <?php selected( $settings['anonymous_access'], '404' ); ?>><?php echo esc_html__( 'Return 404' ); ?></option>
-                                <option value="redirect" <?php selected( $settings['anonymous_access'], 'redirect' ); ?>><?php echo esc_html__( 'Redirect to login' ); ?></option>
+                            <select id="wp-app-anonymous-access" name="<?php echo esc_attr( self::OPTION ); ?>[login_behavior]" aria-describedby="wp-app-anonymous-access-description">
+                                <option value="landing" <?php selected( $login_behavior, 'landing' ); ?>><?php echo esc_html__( 'Show page with app snippet' ); ?></option>
+                                <option value="redirect" <?php selected( $login_behavior, 'redirect' ); ?>><?php echo esc_html__( 'Redirect to login (show app snippet)' ); ?></option>
+                                <option value="redirect_plain" <?php selected( $login_behavior, 'redirect_plain' ); ?>><?php echo esc_html__( 'Redirect to login (hide app snippet)' ); ?></option>
+                                <option value="404" <?php selected( $login_behavior, '404' ); ?>><?php echo esc_html__( 'Return 404' ); ?></option>
                             </select>
-                            <p class="description" id="wp-app-anonymous-access-description"><?php echo esc_html__( 'Applies to all WP Apps on this site. Automatic treats a modified login URL as an indication that it should stay hidden. Choose Redirect to login to allow redirects to a custom login or SSO page. With 404 responses, visitors must sign in before opening an app. Public apps remain public.' ); ?></p>
+                            <p class="description" id="wp-app-anonymous-access-description"><?php echo esc_html__( 'What should happen when a logged-out visitor tries to open a private app? "Show page" uses your site’s theme. An app snippet briefly introduces the app and links to its page on WP Apps.' ); ?></p>
+                            <?php if ( defined( 'PLAYGROUND_AUTO_LOGIN_AS_USER' ) ) : ?>
+                                <p class="description"><?php echo esc_html__( 'On your own site, you can try this by opening an app in an incognito window. This does not work in WordPress Playground.' ); ?></p>
+                            <?php elseif ( $apps ) : ?>
+                                <p class="description">
+                                    <?php
+                                    echo esc_html__( 'To try it, open these in an incognito window:' ) . ' ';
+                                    $first_app_link = true;
+                                    foreach ( $apps as $app_path => $metadata ) {
+                                        $app_settings = self::get_app_settings( $app_path );
+                                        $name         = '' !== trim( $app_settings['title'] ) ? $app_settings['title'] : ( $metadata['name'] ?? $app_path );
+                                        if ( ! $first_app_link ) {
+                                            echo ', ';
+                                        }
+                                        echo '<a href="' . esc_url( home_url( '/' . trim( $app_path, '/' ) . '/' ) ) . '">' . esc_html( $name ) . '</a>';
+                                        $first_app_link = false;
+                                    }
+                                    ?>
+                                </p>
+                            <?php endif; ?>
                         </td>
                     </tr>
-                    <?php endif; ?>
                     <?php $providers = self::get_wp_app_providers( $apps ); ?>
                     <?php $loaded_provider = self::get_loaded_wp_app_provider( $apps ); ?>
                     <tr>
@@ -1327,6 +1370,27 @@ class Settings {
         return ucwords( str_replace( [ '-', '_' ], ' ', $slug ) );
     }
 
+    /** Use the owning plugin's public website when no app URL is configured. */
+    public static function get_plugin_url( $path ) {
+        $slug    = self::get_wp_content_plugin_slug( $path );
+        $file    = $slug ? self::find_plugin_file( $slug ) : '';
+        $headers = $file ? self::read_plugin_headers( $file ) : [];
+        $url     = $headers['Plugin URI'] ?? '';
+        return preg_match( '#^https?://#i', $url ) ? $url : '';
+    }
+
+    /** Read the translated description only when an app introduction is shown. */
+    public static function get_plugin_description( $path ) {
+        $slug = self::get_wp_content_plugin_slug( $path );
+        $file = $slug ? self::find_plugin_file( $slug ) : '';
+        if ( ! $file || ! function_exists( 'get_plugin_data' ) ) {
+            return '';
+        }
+
+        $data = get_plugin_data( $file, false, true );
+        return wp_strip_all_tags( $data['Description'] ?? '' );
+    }
+
     /**
      * Get plugin metadata from a path inside a plugin folder.
      *
@@ -1501,6 +1565,7 @@ class Settings {
             return [
                 'Plugin Name' => isset( $data['Name'] ) ? $data['Name'] : '',
                 'Version'     => isset( $data['Version'] ) ? $data['Version'] : '',
+                'Plugin URI'  => isset( $data['PluginURI'] ) ? $data['PluginURI'] : '',
             ];
         }
 
@@ -1513,7 +1578,7 @@ class Settings {
 
         $headers = [];
 
-        foreach ( [ 'Plugin Name', 'Version' ] as $header ) {
+        foreach ( [ 'Plugin Name', 'Version', 'Plugin URI' ] as $header ) {
             if ( preg_match( '/^[ \t\/*#@]*' . preg_quote( $header, '/' ) . ':(.*)$/mi', $contents, $matches ) ) {
                 $headers[ $header ] = trim( wp_strip_all_tags( $matches[1] ) );
             }
