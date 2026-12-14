@@ -782,12 +782,12 @@ class Settings {
                         <th scope="row"><label for="wp-app-anonymous-access"><?php echo esc_html__( 'Logged-out behavior' ); ?></label></th>
                         <td>
                             <select id="wp-app-anonymous-access" name="<?php echo esc_attr( self::OPTION ); ?>[login_behavior]" aria-describedby="wp-app-anonymous-access-description">
-                                <option value="landing" <?php selected( $login_behavior, 'landing' ); ?>><?php echo esc_html__( 'Show explanatory page with app link' ); ?></option>
+                                <option value="landing" <?php selected( $login_behavior, 'landing' ); ?>><?php echo esc_html__( 'Show page with app link' ); ?></option>
                                 <option value="redirect" <?php selected( $login_behavior, 'redirect' ); ?>><?php echo esc_html__( 'Redirect to login (show app link)' ); ?></option>
                                 <option value="redirect_plain" <?php selected( $login_behavior, 'redirect_plain' ); ?>><?php echo esc_html__( 'Redirect to login (hide app link)' ); ?></option>
                                 <option value="404" <?php selected( $login_behavior, '404' ); ?>><?php echo esc_html__( 'Return 404' ); ?></option>
                             </select>
-                            <p class="description" id="wp-app-anonymous-access-description"><?php echo esc_html__( 'What should happen when a logged-out visitor tries to open a private app? An app link includes a short introduction to the app and a link to its page on WP Apps, where visitors can learn more.' ); ?></p>
+                            <p class="description" id="wp-app-anonymous-access-description"><?php echo esc_html__( 'What should happen when a logged-out visitor tries to open a private app? An app link includes a short introduction to the app and a link to its page on WP Apps, where visitors can learn more. When shown on a page, it uses your site’s theme. Open an app in an incognito window to try it.' ); ?></p>
                         </td>
                     </tr>
                     <?php $providers = self::get_wp_app_providers( $apps ); ?>
