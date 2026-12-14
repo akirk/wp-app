@@ -35,8 +35,8 @@ when available. It stays hidden for regular logins and under the anonymous
 
 ### Optional app landing page
 
-Choose **Show explanatory page with app link** under **Settings → WP Apps → Login
-redirects** to show signed-out visitors a page in the active WordPress theme.
+Choose **Show explanatory page with app link** under **Settings → WP Apps → Logged-out
+behavior** to show signed-out visitors a page in the active WordPress theme.
 For apps with an `app_url`, it includes the same introduction as the login snippet: app icon, “Curious about [app name]?”,
 plugin description when available, “You can have your own, too.” and an
 “Explore [app name] →” link to `app_url`. A separate login link preserves the
@@ -60,9 +60,9 @@ $app->require_capability( 'manage_options' );
 $app->require_capability( 'access_my_app' );
 ```
 
-### Login redirects
+### Logged-out behavior
 
-Under **Settings → WP Apps → Login redirects**, choose how private apps
+Under **Settings → WP Apps → Logged-out behavior**, choose how private apps
 respond to signed-out visitors.
 
 - **Show explanatory page with app link** shows the themed landing page for apps with an `app_url`.

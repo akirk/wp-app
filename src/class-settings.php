@@ -779,7 +779,7 @@ class Settings {
                 </dialog>
                 <table class="form-table" role="presentation">
                     <tr>
-                        <th scope="row"><label for="wp-app-anonymous-access"><?php echo esc_html__( 'Login redirects' ); ?></label></th>
+                        <th scope="row"><label for="wp-app-anonymous-access"><?php echo esc_html__( 'Logged-out behavior' ); ?></label></th>
                         <td>
                             <select id="wp-app-anonymous-access" name="<?php echo esc_attr( self::OPTION ); ?>[login_behavior]" aria-describedby="wp-app-anonymous-access-description">
                                 <option value="landing" <?php selected( $login_behavior, 'landing' ); ?>><?php echo esc_html__( 'Show explanatory page with app link' ); ?></option>
