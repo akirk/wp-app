@@ -157,7 +157,8 @@
 .wp-app-settings-preview-desktop {
     align-items: center;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
 }
 
 .wp-app-settings-tile {
@@ -228,7 +229,8 @@
     box-sizing: border-box;
     color: #1d2327;
     margin: auto;
-    max-height: calc(100dvh - 32px);
+    max-height: calc(100dvh - 120px);
+    overflow-y: auto;
     max-width: calc(100vw - 24px);
     padding: 16px;
     width: 380px;
@@ -322,9 +324,9 @@
 
     .wp-app-settings-popover {
         border-radius: 12px 12px 0 0;
-        bottom: 0;
+        bottom: 96px;
         margin: auto 0 0;
-        max-height: 85dvh;
+        max-height: calc(100dvh - 120px);
         max-width: 100%;
         top: auto;
         width: 100%;
@@ -442,4 +444,21 @@
 
 .wp-app-profile-address {
     overflow-wrap: anywhere;
+}
+
+.wp-app-settings-divider {
+    align-self: stretch;
+    align-items: center;
+    border-left: 2px solid #a7aaad;
+    cursor: ew-resize;
+    display: flex;
+    font-size: 12px;
+    margin-left: 6px;
+    flex-shrink: 0;
+    padding: 0 8px;
+}
+
+.wp-app-settings-divider:focus-visible {
+    outline: 2px solid #72aee6;
+    outline-offset: 3px;
 }

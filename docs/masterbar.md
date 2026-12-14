@@ -71,6 +71,20 @@ Drag launcher tiles or pinned icons to reorder each view independently. You can 
 
 Existing **Always show** choices initialize desktop pins. The previous app order initializes both sequences; an existing alphabetical overflow order initializes the launcher order. Explicit visibility and order changes are stored separately. The active app's own menu and custom menu items remain available on its pages.
 
+### Hide desktop pins on a launcher screen
+
+Use `wp_app_show_desktop_pins` to suppress pinned toolbar icons for the current request. It defaults to `true` and leaves saved pins, launcher visibility, permissions, and the active app menu unchanged. It applies to both app pages and the regular WordPress toolbar.
+
+For example, the My Apps plugin can hide duplicate icons on its launcher endpoint:
+
+```php
+add_filter( 'wp_app_show_desktop_pins', static function ( $show_pins ) {
+	return ! is_admin() && get_query_var( 'my_apps' ) ? false : $show_pins;
+} );
+```
+
+Register the filter during plugin initialization; the callback checks the resolved query when the toolbar is rendered. The Apps dropdown remains available, including its WP Apps settings link for administrators.
+
 ### Admin Color Scheme
 
 WpApp uses the current user's WordPress admin color scheme for navigation and exposes it to app styles. See [Colors and Dark Mode](colors.md) for the token reference, usage examples, and filters.

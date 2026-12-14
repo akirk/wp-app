@@ -1821,7 +1821,17 @@ class Masterbar {
      * Check if this app should be shown outside its active app context.
      */
     private function should_show_global_app_link() {
-        return \WpApp\Settings::should_show_global_app_link( $this->app_url_path );
+        /**
+         * Filter whether pinned app icons appear in the current request's toolbar.
+         *
+         * Launcher screens can return false without changing saved pin choices.
+         * The active app menu and the Apps launcher are unaffected.
+         *
+         * @param bool $show_pins Whether desktop pins should be rendered.
+         */
+        $show_pins = apply_filters( 'wp_app_show_desktop_pins', true );
+
+        return $show_pins && \WpApp\Settings::should_show_global_app_link( $this->app_url_path );
     }
 
     /**
