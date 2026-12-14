@@ -787,7 +787,7 @@ class Settings {
                                 <option value="redirect_plain" <?php selected( $login_behavior, 'redirect_plain' ); ?>><?php echo esc_html__( 'Redirect to login (hide app snippet)' ); ?></option>
                                 <option value="404" <?php selected( $login_behavior, '404' ); ?>><?php echo esc_html__( 'Return 404' ); ?></option>
                             </select>
-                            <p class="description" id="wp-app-anonymous-access-description"><?php echo esc_html__( 'What should happen when a logged-out visitor tries to open a private app? The page uses your site’s theme. An app snippet briefly introduces the app and links to its page on WP Apps.' ); ?></p>
+                            <p class="description" id="wp-app-anonymous-access-description"><?php echo esc_html__( 'What should happen when a logged-out visitor tries to open a private app? "Show page" uses your site’s theme. An app snippet briefly introduces the app and links to its page on WP Apps.' ); ?></p>
                             <?php if ( $apps ) : ?>
                                 <p class="description">
                                     <?php
