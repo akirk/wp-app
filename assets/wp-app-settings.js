@@ -235,7 +235,7 @@
             if (window.innerWidth <= 782 || !anchorRect) return;
             const rect = trigger && trigger.isConnected ? trigger.getBoundingClientRect() : anchorRect;
             dialog.style.left = Math.max(12, Math.min(rect.right + 12, innerWidth - dialog.offsetWidth - 12)) + 'px';
-            dialog.style.top = Math.max(12, Math.min(rect.top, innerHeight - dialog.offsetHeight - 12)) + 'px';
+            dialog.style.top = Math.max(12, Math.min(rect.top - 48, innerHeight - dialog.offsetHeight - 96)) + 'px';
         }
         function openEditor(button) {
             const model = models.find(item => item.path === button.dataset.editApp);
