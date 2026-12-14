@@ -1,7 +1,24 @@
 (function () {
     let pending = false;
+    function fitPins() {
+        const bar = document.getElementById('wpadminbar');
+        if (!bar) return;
+        const pins = Array.from(bar.querySelectorAll('#wp-admin-bar-root-default > .wp-app-desktop-pin'));
+        pins.forEach(pin => pin.removeAttribute('data-wp-app-pin-overflow'));
+        if (window.innerWidth <= 782) return;
+        const menus = Array.from(bar.querySelectorAll('.quicklinks > ul'));
+        let used = menus.reduce((total, menu) => total + Array.from(menu.children).reduce((width, item) => width + item.getBoundingClientRect().width, 0), 0);
+        const available = bar.getBoundingClientRect().width;
+        // Remove the last pins first, leaving room for the launcher's button.
+        pins.reverse().forEach(function (pin) {
+            if (used <= available) return;
+            used -= pin.getBoundingClientRect().width;
+            pin.setAttribute('data-wp-app-pin-overflow', '');
+        });
+    }
     function positionMenu() {
         pending = false;
+        fitPins();
         const item = document.getElementById('wp-admin-bar-wp-app-admin-overflow');
         const menu = item && item.querySelector(':scope > .ab-sub-wrapper');
         if (!menu) return;

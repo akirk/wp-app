@@ -225,7 +225,16 @@ class Settings {
 
         $normalized                     = array_merge( self::get_default_app_settings(), $app );
         $normalized['show_in_launcher'] = array_key_exists( 'show_in_launcher', $app ) ? ! empty( $app['show_in_launcher'] ) : ! empty( $settings['show_inactive_apps_in_overflow'] );
-        $normalized['pin_to_desktop']   = array_key_exists( 'pin_to_desktop', $app ) ? ! empty( $app['pin_to_desktop'] ) : ( ( empty( $settings['only_show_active_app'] ) || ! empty( $normalized['always_show'] ) ) && ( ! empty( $normalized['show_icon'] ) || ! empty( $normalized['show_text'] ) ) );
+        $saved = get_option( self::OPTION, [] );
+        if ( array_key_exists( 'pin_to_desktop', $app ) ) {
+            $normalized['pin_to_desktop'] = ! empty( $app['pin_to_desktop'] );
+        } elseif ( ( is_array( $saved ) && array_key_exists( 'only_show_active_app', $saved ) ) || array_key_exists( 'always_show', $app ) ) {
+            // Keep navigation choices made with the legacy settings.
+            $normalized['pin_to_desktop'] = ( empty( $settings['only_show_active_app'] ) || ! empty( $normalized['always_show'] ) ) && ( ! empty( $normalized['show_icon'] ) || ! empty( $normalized['show_text'] ) );
+        } else {
+            $candidates = array_values( array_filter( self::get_navigation_order( 'desktop' ), [ __CLASS__, 'can_customize_navigation' ] ) );
+            $normalized['pin_to_desktop'] = in_array( $app_path, array_slice( $candidates, 0, 5 ), true );
+        }
         return $normalized;
     }
 
@@ -747,14 +756,14 @@ class Settings {
                             <p><?php echo esc_html__( 'No WpApp apps are currently registered.' ); ?></p><?php endif; ?>
                     </div>
                 </details>
-                <details class="wp-app-settings-section" open>
+                <details class="wp-app-settings-section">
                     <summary><h2><?php echo esc_html__( 'Launcher' ); ?></h2></summary>
                     <p><?php echo esc_html__( 'The same launcher appears on desktop and mobile. Select a tile to edit it. Drag tiles to reorder, or select a tile and use the move buttons. Pinned apps stay in the launcher unless you hide them here.' ); ?></p>
                     <?php self::render_navigation_preview( 'launcher' ); ?>
                 </details>
                 <details class="wp-app-settings-section" open>
                     <summary><h2><?php echo esc_html__( 'Desktop top bar' ); ?></h2></summary>
-                    <p><?php echo esc_html__( 'Pinned apps appear as icons with their names in tooltips. Select an icon to edit or unpin it. This order is independent of the launcher.' ); ?></p>
+                    <p><?php echo esc_html__( 'By default, up to five apps are pinned on desktop when space allows. Pin or unpin apps here to override this. Pinned apps appear as icons with their names in tooltips. Select an icon to edit or unpin it. This order is independent of the launcher.' ); ?></p>
                     <?php self::render_navigation_preview( 'desktop' ); ?>
                     <p><label for="wp-app-add-pin"><?php echo esc_html__( 'Add another app' ); ?></label>
                         <select id="wp-app-add-pin" data-add-pin><option value=""><?php echo esc_html__( 'Choose an app…' ); ?></option>

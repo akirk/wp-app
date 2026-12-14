@@ -184,3 +184,7 @@
     justify-content: center;
     min-width: 24px;
 }
+
+#wpadminbar li[data-wp-app-pin-overflow] {
+    display: none !important;
+}
