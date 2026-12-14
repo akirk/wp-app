@@ -225,14 +225,14 @@ class Settings {
 
         $normalized                     = array_merge( self::get_default_app_settings(), $app );
         $normalized['show_in_launcher'] = array_key_exists( 'show_in_launcher', $app ) ? ! empty( $app['show_in_launcher'] ) : ! empty( $settings['show_inactive_apps_in_overflow'] );
-        $saved = get_option( self::OPTION, [] );
+        $saved                          = get_option( self::OPTION, [] );
         if ( array_key_exists( 'pin_to_desktop', $app ) ) {
             $normalized['pin_to_desktop'] = ! empty( $app['pin_to_desktop'] );
         } elseif ( ( is_array( $saved ) && array_key_exists( 'only_show_active_app', $saved ) ) || array_key_exists( 'always_show', $app ) ) {
             // Keep navigation choices made with the legacy settings.
             $normalized['pin_to_desktop'] = ( empty( $settings['only_show_active_app'] ) || ! empty( $normalized['always_show'] ) ) && ( ! empty( $normalized['show_icon'] ) || ! empty( $normalized['show_text'] ) );
         } else {
-            $candidates = array_values( array_filter( self::get_navigation_order( 'desktop' ), [ __CLASS__, 'can_customize_navigation' ] ) );
+            $candidates                   = array_values( array_filter( self::get_navigation_order( 'desktop' ), [ __CLASS__, 'can_customize_navigation' ] ) );
             $normalized['pin_to_desktop'] = in_array( $app_path, array_slice( $candidates, 0, 5 ), true );
         }
         return $normalized;
