@@ -788,7 +788,9 @@ class Settings {
                                 <option value="404" <?php selected( $login_behavior, '404' ); ?>><?php echo esc_html__( 'Return 404' ); ?></option>
                             </select>
                             <p class="description" id="wp-app-anonymous-access-description"><?php echo esc_html__( 'What should happen when a logged-out visitor tries to open a private app? "Show page" uses your site’s theme. An app snippet briefly introduces the app and links to its page on WP Apps.' ); ?></p>
-                            <?php if ( $apps ) : ?>
+                            <?php if ( defined( 'PLAYGROUND_AUTO_LOGIN_AS_USER' ) ) : ?>
+                                <p class="description"><?php echo esc_html__( 'On your own site, you can try this by opening an app in an incognito window. This does not work in WordPress Playground.' ); ?></p>
+                            <?php elseif ( $apps ) : ?>
                                 <p class="description">
                                     <?php
                                     echo esc_html__( 'To try it, open these in an incognito window:' ) . ' ';
