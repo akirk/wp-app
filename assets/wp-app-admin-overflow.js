@@ -5,7 +5,10 @@
         if (!bar) return;
         const pins = Array.from(bar.querySelectorAll('#wp-admin-bar-root-default > .wp-app-desktop-pin'));
         pins.forEach(pin => pin.removeAttribute('data-wp-app-pin-overflow'));
-        if (window.innerWidth <= 782) return;
+        if (window.innerWidth <= 782) {
+            updateLauncher(bar, pins);
+            return;
+        }
         const menus = Array.from(bar.querySelectorAll('.quicklinks > ul'));
         let used = menus.reduce((total, menu) => total + Array.from(menu.children).reduce((width, item) => width + item.getBoundingClientRect().width, 0), 0);
         const available = bar.getBoundingClientRect().width;
@@ -15,6 +18,17 @@
             used -= pin.getBoundingClientRect().width;
             pin.setAttribute('data-wp-app-pin-overflow', '');
         });
+        updateLauncher(bar, pins);
+    }
+    function updateLauncher(bar, pins) {
+        const launcher = bar.querySelector('#wp-admin-bar-wp-app-admin-overflow');
+        if (!launcher) return;
+        const links = Array.from(launcher.querySelectorAll('li.wp-app-admin-overflow-link > a'));
+        const visiblePins = new Set(pins.filter(pin => pin.getClientRects().length && !pin.hasAttribute('data-wp-app-pin-overflow')).map(pin => pin.querySelector(':scope > a')).filter(Boolean).map(link => link.href));
+        const settingsOnly = window.innerWidth > 782 && links.length > 0 &&
+            !!launcher.querySelector('#wp-admin-bar-wp-app-admin-overflow-settings') &&
+            links.every(link => visiblePins.has(link.href));
+        launcher.toggleAttribute('data-wp-app-settings-only', settingsOnly);
     }
     function positionMenu() {
         pending = false;

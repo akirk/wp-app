@@ -188,3 +188,33 @@
 #wpadminbar li[data-wp-app-pin-overflow] {
     display: none !important;
 }
+
+@media screen and (min-width: 783px) {
+    #wpadminbar li#wp-admin-bar-wp-app-admin-overflow[data-wp-app-settings-only] > .ab-sub-wrapper {
+        width: auto;
+        min-width: 160px;
+    }
+
+    #wpadminbar li#wp-admin-bar-wp-app-admin-overflow[data-wp-app-settings-only] > .ab-sub-wrapper > .ab-submenu {
+        display: block;
+        padding: 6px 0;
+    }
+
+    #wpadminbar [data-wp-app-settings-only] li.wp-app-admin-overflow-link {
+        display: none;
+    }
+
+    #wpadminbar [data-wp-app-settings-only] li#wp-admin-bar-wp-app-admin-overflow-settings {
+        border-top: 0;
+        margin-top: 0;
+        padding-top: 0;
+    }
+
+    #wpadminbar li#wp-admin-bar-wp-app-admin-overflow[data-wp-app-settings-only] .ab-submenu .ab-item {
+        min-height: 0;
+        padding: 0 10px;
+        line-height: 26px !important;
+        text-align: left;
+        white-space: nowrap;
+    }
+}
