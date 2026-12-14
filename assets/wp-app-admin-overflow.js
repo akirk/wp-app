@@ -24,10 +24,17 @@
         const launcher = bar.querySelector('#wp-admin-bar-wp-app-admin-overflow');
         if (!launcher) return;
         const links = Array.from(launcher.querySelectorAll('li.wp-app-admin-overflow-link > a'));
-        const visiblePins = new Set(pins.filter(pin => pin.getClientRects().length && !pin.hasAttribute('data-wp-app-pin-overflow')).map(pin => pin.querySelector(':scope > a')).filter(Boolean).map(link => link.href));
+        // Registered launcher URLs include a trailing slash; toolbar URLs may not.
+        function appUrl(link) {
+            const url = new URL(link.href);
+            url.pathname = url.pathname.replace(/\/+$/, '') || '/';
+            return url.href;
+        }
+        const activeApps = Array.from(bar.querySelectorAll('#wp-admin-bar-root-default > .wp-app-main-menu-item'));
+        const visiblePins = new Set(pins.concat(activeApps).filter(pin => pin.getClientRects().length && !pin.hasAttribute('data-wp-app-pin-overflow')).map(pin => pin.querySelector(':scope > a')).filter(Boolean).map(appUrl));
         const settingsOnly = window.innerWidth > 782 && links.length > 0 &&
             !!launcher.querySelector('#wp-admin-bar-wp-app-admin-overflow-settings') &&
-            links.every(link => visiblePins.has(link.href));
+            links.every(link => visiblePins.has(appUrl(link)));
         launcher.toggleAttribute('data-wp-app-settings-only', settingsOnly);
     }
     function positionMenu() {

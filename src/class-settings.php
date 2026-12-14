@@ -758,13 +758,13 @@ class Settings {
                 </details>
                 <details class="wp-app-settings-section">
                     <summary><h2><?php echo esc_html__( 'Launcher' ); ?></h2></summary>
-                    <p><?php echo esc_html__( 'The same launcher appears on desktop and mobile. Select a tile to edit it. Uncheck Show in launcher to hide an app from the launcher. Drag tiles to reorder, or select a tile and use the move buttons. Pinning and launcher visibility are independent; to hide an app from both places, also uncheck Pin to desktop top bar.' ); ?></p>
+                    <p><?php echo esc_html__( 'Select a tile to edit or hide it. Drag to reorder. Hiding an app here does not unpin it.' ); ?></p>
                     <?php self::render_navigation_preview( 'launcher' ); ?>
                 </details>
                 <details class="wp-app-settings-section" open>
                     <summary><h2><?php echo esc_html__( 'Desktop top bar' ); ?></h2></summary>
-                    <p><?php echo esc_html__( 'By default, up to five apps are pinned on desktop when space allows. Select an icon and uncheck Pin to desktop top bar to unpin it, or use Add another app to pin more. Existing saved choices are preserved. Pinned apps appear as icons with their names in tooltips. This order is independent of the launcher.' ); ?></p>
-                    <p><?php echo esc_html__( 'With more than five apps, the first five stay pinned by default and the overflow keeps the launcher view. When space runs out, trailing pins move out of the top bar. When every launcher app is visible as a pin, the overflow becomes a normal dropdown containing only WP Apps settings. Mobile keeps the full launcher.' ); ?></p>
+                    <p><?php echo esc_html__( 'Up to five apps are pinned by default when space allows. Select an icon to unpin it, or add an app below. Unpinned apps stay in the launcher.' ); ?></p>
+                    <p><?php echo esc_html__( 'When all launcher apps are visible in the top bar, the dropdown shows only WP Apps settings. Otherwise, and on mobile, it shows the launcher.' ); ?></p>
                     <?php self::render_navigation_preview( 'desktop' ); ?>
                     <p><label for="wp-app-add-pin"><?php echo esc_html__( 'Add another app' ); ?></label>
                         <select id="wp-app-add-pin" data-add-pin><option value=""><?php echo esc_html__( 'Choose an app…' ); ?></option>
