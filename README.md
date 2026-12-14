@@ -183,3 +183,13 @@ composer phpcs
 GPL-2.0-or-later
 
 For shared application shells, safe bootstrap, local data, offline caching, and durable operation queues, see [Offline shells and outboxes](https://github.com/akirk/wp-app/blob/main/docs/offline.md).
+
+### Menu grouping
+
+Pass `separator_before` to start a new group of menu links. The framework
+styles the separator in both active and inactive app menus, including the
+WordPress admin toolbar. It preserves any custom `class` argument.
+
+```php
+$app->add_menu_item( 'import', 'Import', home_url( '/my-app/import' ), [ 'separator_before' => true ] );
+```

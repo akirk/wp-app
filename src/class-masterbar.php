@@ -54,9 +54,13 @@ class Masterbar {
      * @param string $id Menu item ID
      * @param string $title Menu item title
      * @param string $href Link URL
-     * @param array $args Additional arguments
+     * @param array $args Additional arguments; separator_before starts a new visual group.
      */
     public function add_menu_item( $id, $title, $href = '', $args = [] ) {
+        if ( ! empty( $args['separator_before'] ) ) {
+            $args['class'] = trim( ( $args['class'] ?? '' ) . ' wp-app-menu-separator-before' );
+        }
+
         $this->menu_items[ $id ] = array_merge(
             [
 				'id'     => $id,
@@ -278,6 +282,9 @@ class Masterbar {
         // The masterbar styles and scripts are identical for every app, so they
         // are registered once for the site rather than once per Masterbar.
         add_action( 'wp_app_head', [ __CLASS__, 'output_styles' ] );
+        add_action( 'wp_head', [ __CLASS__, 'output_menu_separator_styles' ], 99 );
+        add_action( 'admin_head', [ __CLASS__, 'output_menu_separator_styles' ], 99 );
+        add_action( 'wp_app_head', [ __CLASS__, 'output_menu_separator_styles' ], 99 );
         add_action( 'wp_app_head', [ __CLASS__, 'output_scripts' ] );
 
         add_action( 'admin_bar_menu', [ __CLASS__, 'add_admin_bar_overflow_menu' ], 1000 );
@@ -898,7 +905,22 @@ class Masterbar {
     }
 
     /**
-     * Output styles for the masterbar
+     * Load shared grouping styles wherever an app menu can appear.
+     */
+    public static function output_menu_separator_styles() {
+        foreach ( self::$instances as $masterbar ) {
+            foreach ( $masterbar->menu_items as $item ) {
+                if ( ! empty( $item['separator_before'] ) ) {
+                    wp_enqueue_style( 'wp-app-menu-separators', wp_app_get_asset_url( 'wp-app-menu-separators.css' ), [], WP_APP_VERSION );
+                    wp_print_styles( 'wp-app-menu-separators' );
+                    return;
+                }
+            }
+        }
+    }
+
+    /**
+     * Output styles for the masterbar.
      */
     public static function output_styles() {
         echo '<style id="wp-app-masterbar-styles">';
