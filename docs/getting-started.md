@@ -26,6 +26,8 @@ Try the examples instantly in your browser with WordPress Playground:
 
 ## Installation
 
+For an existing plugin, follow [the create-wp-app conversion guide](https://github.com/akirk/create-wp-app/blob/main/docs/migrating-existing-apps.md) instead of replacing its working entry point or application structure. See [Packaging](https://github.com/akirk/create-wp-app/blob/main/docs/packaging.md) before distributing a source ZIP.
+
 ```bash
 composer require akirk/wp-app
 ```
