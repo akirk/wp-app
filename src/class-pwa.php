@@ -484,6 +484,7 @@ class Pwa {
 		self::send_header( 'Cache-Control: no-store' );
 		self::send_header( 'Content-Type: application/javascript; charset=UTF-8' );
 		self::send_header( 'Service-Worker-Allowed: ' . $config['service_worker_allowed'] );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JavaScript response, not HTML; worker configuration is JSON encoded by the generator.
 		echo self::get_service_worker_script( $config );
 	}
 

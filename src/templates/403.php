@@ -24,7 +24,7 @@
     <?php else : ?>
         <p class="wp-app-error__message">You need to be logged in to access this page.</p>
         <div class="wp-app-error__actions">
-            <a href="<?php echo esc_url( wp_login_url( $_SERVER['REQUEST_URI'] ?? '' ) ); ?>" class="wp-app-error__button wp-app-error__button--primary">Login</a>
+            <a href="<?php echo esc_url( wp_login_url( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ) ) ); ?>" class="wp-app-error__button wp-app-error__button--primary">Login</a>
         </div>
     <?php endif; ?>
 
@@ -39,7 +39,7 @@
             <strong>Required Capability:</strong> <?php echo esc_html( $params['required_capability'] ?? 'none' ); ?><br>
             <strong>User Login Status:</strong> <?php echo is_user_logged_in() ? 'Logged in' : 'Not logged in'; ?><br>
             <?php if ( is_user_logged_in() ) : ?>
-                <strong>User ID:</strong> <?php echo get_current_user_id(); ?><br>
+                <strong>User ID:</strong> <?php echo (int) get_current_user_id(); ?><br>
                 <strong>User Capabilities:</strong> 
                 <?php
                 $user = wp_get_current_user();

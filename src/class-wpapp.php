@@ -526,6 +526,7 @@ class WpApp {
     public function on_wp_loaded() {
         // Check for manual flush parameter
         if ( isset( $_GET['wp_app_flush'] ) && current_user_can( 'manage_options' ) ) {
+            check_admin_referer( 'wp_app_flush' );
             $this->router->flush_rules();
 
             // Show success message
@@ -537,7 +538,7 @@ class WpApp {
             );
 
             // Redirect to clean URL
-            wp_redirect( remove_query_arg( 'wp_app_flush' ) );
+            wp_safe_redirect( remove_query_arg( [ 'wp_app_flush', '_wpnonce' ] ) );
             exit;
         }
 
@@ -652,8 +653,9 @@ class WpApp {
     /** The app identifier selects presentation only. WordPress handles redirect_to. */
     public function register_login_intro() {
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only login presentation.
-        $context = $_GET['wp_app'] ?? '';
-        if ( isset( $_REQUEST['interim-login'] ) || ! is_string( $context ) || wp_unslash( $context ) !== $this->router->get_url_path() ) {
+        $context = isset( $_GET['wp_app'] ) && is_string( $_GET['wp_app'] ) ? sanitize_text_field( wp_unslash( $_GET['wp_app'] ) ) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only login presentation.
+        if ( isset( $_REQUEST['interim-login'] ) || $context !== $this->router->get_url_path() ) {
             return;
         }
         if ( ! Settings::get_settings()['show_login_intro'] || '404' === Settings::get_anonymous_access() ) {
@@ -941,8 +943,9 @@ class WpApp {
             return;
         }
 
-        $user           = new WP_User( $user_id );
-        $selected_roles = isset( $_POST['wp_app_roles'] ) ? array_map( 'sanitize_text_field', $_POST['wp_app_roles'] ) : [];
+        $user = new WP_User( $user_id );
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WordPress verifies update-user_$user_id before invoking the profile save hooks.
+        $selected_roles = isset( $_POST['wp_app_roles'] ) && is_array( $_POST['wp_app_roles'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['wp_app_roles'] ) ) : [];
 
         // Remove existing app roles
         foreach ( $this->custom_roles as $role_data ) {
@@ -997,7 +1000,7 @@ class WpApp {
                     __METHOD__,
                     sprintf(
                         'Themes must be registered inside the %s filter so translated theme names are not loaded before init.',
-                        $init_filter
+                        esc_html( $init_filter )
                     ),
                     '2.0.0'
                 );

@@ -1,0 +1,570 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-16T07:59:27+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.13.0-alpha\n"
+"X-Domain: wp-app\n"
+
+#: src/class-masterbar.php:316
+msgid "Sorry, you are not allowed to refresh the WP Apps admin bar."
+msgstr ""
+
+#: src/class-masterbar.php:548
+#: src/class-masterbar.php:551
+#: src/class-settings.php:687
+msgid "Apps"
+msgstr ""
+
+#: src/class-masterbar.php:1543
+msgid "WP Apps Settings"
+msgstr ""
+
+#: src/class-reporting-profile.php:52
+#: src/class-reporting-profile.php:57
+msgid "Please reload these settings and review your profile again."
+msgstr ""
+
+#: src/class-reporting-profile.php:60
+msgid "This installation already shares 20 profiles."
+msgstr ""
+
+#: src/class-reporting-profile.php:113
+msgid "No site link."
+msgstr ""
+
+#: src/class-reporting-profile.php:114
+msgid "Allow wpapps.kirk.at to show my profile"
+msgstr ""
+
+#: src/class-reporting-profile.php:116
+msgid "Link my profile to this site"
+msgstr ""
+
+#: src/class-reporting-profile.php:119
+msgid "Profile sharing details"
+msgstr ""
+
+#: src/class-reporting-profile.php:120
+msgid "This preview shows the display name and avatar that will be submitted if selected. The site link is optional. Your avatar may be hosted by Gravatar."
+msgstr ""
+
+#: src/class-reporting-profile.php:122
+msgid "Other administrators can opt in for themselves. Turning off app reporting withdraws all profiles shared by this installation. Profiles may be hidden or removed from the catalog."
+msgstr ""
+
+#: src/class-reporting.php:225
+msgid "Reporting has been disabled by this site."
+msgstr ""
+
+#: src/class-reporting.php:228
+msgid "You cannot change reporting settings."
+msgstr ""
+
+#: src/class-reporting.php:232
+msgid "A POST request is required."
+msgstr ""
+
+#: src/class-reporting.php:236
+msgid "A report is being sent. Please try again shortly."
+msgstr ""
+
+#: src/class-reporting.php:287
+msgid "Help show that people use WP Apps"
+msgstr ""
+
+#. translators: %s: link to the WP Apps website.
+#: src/class-reporting.php:292
+#, php-format
+msgid "Help others discover WP Apps on %s. Share app usage privately, with an optional public profile and links."
+msgstr ""
+
+#: src/class-reporting.php:298
+msgid "Reporting is off. Removal is pending; it will be retried automatically."
+msgstr ""
+
+#: src/class-reporting.php:300
+msgid "The last request failed. Your saved choices will be retried automatically."
+msgstr ""
+
+#. translators: %s: date and time.
+#: src/class-reporting.php:302
+#, php-format
+msgid "Last successful report: %s"
+msgstr ""
+
+#. translators: %s: date and time.
+#: src/class-reporting.php:304
+#, php-format
+msgid "Report removed: %s"
+msgstr ""
+
+#: src/class-reporting.php:309
+msgid "Include this installation in community counts"
+msgstr ""
+
+#. translators: %d: number of apps.
+#: src/class-reporting.php:311
+#, php-format
+msgid "Apps and privacy (%d)"
+msgstr ""
+
+#: src/class-reporting.php:317
+msgid "A random installation ID is also sent to update this report without counting it twice."
+msgstr ""
+
+#: src/class-reporting.php:318
+msgid "Reports are sent weekly and expire after 90 days without updates. Private reports contain app identifiers and a random installation ID, without your site address or account details. The receiving server can see your connection’s IP address."
+msgstr ""
+
+#: src/class-reporting.php:319
+msgid "Saving updates your report immediately. Turning sharing off requests removal; failed requests retry hourly while WP Apps runs. Later changes can take up to a week to reach the catalog."
+msgstr ""
+
+#: src/class-reporting.php:325
+msgid "Preview public links offered by this app"
+msgstr ""
+
+#: src/class-reporting.php:332
+msgid "This app could not prepare its contribution. Please try again later."
+msgstr ""
+
+#: src/class-reporting.php:336
+msgid "No public links are currently available."
+msgstr ""
+
+#. translators: %s: number of shared items.
+#: src/class-reporting.php:346
+#, php-format
+msgid "%s shared item"
+msgid_plural "%s shared items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/class-reporting.php:356
+msgid "Public profiles and links require app reporting and are reviewed. Listing is not guaranteed."
+msgstr ""
+
+#: src/class-reporting.php:357
+msgid "Save sharing choices"
+msgstr ""
+
+#: src/class-router.php:155
+msgid "Not found."
+msgstr ""
+
+#: src/class-router.php:156
+msgid "Not found"
+msgstr ""
+
+#: src/class-settings.php:40
+#: src/class-settings.php:41
+#: src/class-settings.php:54
+#: src/class-settings.php:55
+#: src/class-settings.php:679
+msgid "WP Apps"
+msgstr ""
+
+#: src/class-settings.php:390
+#: src/class-settings.php:396
+msgid "unknown"
+msgstr ""
+
+#: src/class-settings.php:395
+#: src/class-settings.php:439
+msgid "unknown source"
+msgstr ""
+
+#. translators: %s: Directory name of a symlinked wp-app package.
+#: src/class-settings.php:443
+#, php-format
+msgid "%s (symlinked)"
+msgstr ""
+
+#. translators: %s: The loaded wp-app package version.
+#: src/class-settings.php:491
+#, php-format
+msgid " — wp-app %s (active)"
+msgstr ""
+
+#. translators: %s: The bundled wp-app package version.
+#: src/class-settings.php:494
+#, php-format
+msgid " — wp-app %s"
+msgstr ""
+
+#: src/class-settings.php:664
+msgid "Saved"
+msgstr ""
+
+#: src/class-settings.php:665
+msgid "Saving…"
+msgstr ""
+
+#: src/class-settings.php:666
+msgid "Save failed. Your changes are still on this page. Try Save Changes again."
+msgstr ""
+
+#: src/class-settings.php:667
+#: src/class-settings.php:712
+#: src/class-settings.php:768
+msgid "Launcher"
+msgstr ""
+
+#: src/class-settings.php:668
+#: src/class-settings.php:712
+msgid "Hidden from launcher"
+msgstr ""
+
+#: src/class-settings.php:669
+#: src/class-settings.php:712
+msgid "Pinned to desktop"
+msgstr ""
+
+#: src/class-settings.php:670
+msgid "Overflow"
+msgstr ""
+
+#: src/class-settings.php:671
+msgid "Drag or use Left and Right arrow keys to choose how many apps stay pinned."
+msgstr ""
+
+#: src/class-settings.php:672
+msgid "No apps in the launcher. Enable Show in launcher in an app’s options."
+msgstr ""
+
+#: src/class-settings.php:673
+msgid "No pinned icons. Pin an app using the menu below."
+msgstr ""
+
+#: src/class-settings.php:674
+#: src/class-settings.php:794
+msgid "Move earlier"
+msgstr ""
+
+#: src/class-settings.php:675
+#: src/class-settings.php:795
+msgid "Move later"
+msgstr ""
+
+#: src/class-settings.php:688
+msgid "Edit app names, icons, and visibility here or select an app in either preview. Names and icons are shared everywhere. Hiding an app changes navigation, not access to its URL."
+msgstr ""
+
+#: src/class-settings.php:716
+msgid "This app has disabled its navigation entry or is not available to your account."
+msgstr ""
+
+#: src/class-settings.php:723
+msgid "Name"
+msgstr ""
+
+#: src/class-settings.php:724
+msgid "Icon"
+msgstr ""
+
+#: src/class-settings.php:724
+msgid "e.g. dashicons-admin-site or https://example.org/icon.svg"
+msgstr ""
+
+#: src/class-settings.php:725
+msgid "Icon background"
+msgstr ""
+
+#: src/class-settings.php:725
+msgid "e.g. #2271b1 or linear-gradient(135deg, #f7971e, #ffd200)"
+msgstr ""
+
+#: src/class-settings.php:726
+msgid "Icon color"
+msgstr ""
+
+#: src/class-settings.php:726
+msgid "e.g. #fff"
+msgstr ""
+
+#: src/class-settings.php:735
+msgid "Use an image URL, emoji, letter, or Dashicon class for the icon."
+msgstr ""
+
+#: src/class-settings.php:738
+msgid "Show in launcher"
+msgstr ""
+
+#: src/class-settings.php:739
+msgid "Pin to desktop top bar"
+msgstr ""
+
+#: src/class-settings.php:748
+msgid "Default theme"
+msgstr ""
+
+#: src/class-settings.php:764
+msgid "No WpApp apps are currently registered."
+msgstr ""
+
+#: src/class-settings.php:769
+msgid "Select a tile to edit or hide it. Drag to reorder. Hiding an app here does not unpin it."
+msgstr ""
+
+#: src/class-settings.php:773
+msgid "Desktop top bar"
+msgstr ""
+
+#: src/class-settings.php:774
+msgid "Drag apps or move the divider to choose what stays pinned. Five apps are pinned by default; fewer may fit on smaller screens."
+msgstr ""
+
+#: src/class-settings.php:775
+msgid "When all launcher apps are visible in the top bar, the dropdown shows only WP Apps settings. Otherwise, and on mobile, it shows the launcher."
+msgstr ""
+
+#: src/class-settings.php:777
+msgid "Add another app"
+msgstr ""
+
+#: src/class-settings.php:778
+msgid "Choose an app…"
+msgstr ""
+
+#: src/class-settings.php:790
+msgid "Done"
+msgstr ""
+
+#: src/class-settings.php:800
+msgid "Logged-out behavior"
+msgstr ""
+
+#: src/class-settings.php:803
+msgid "Show page with app snippet"
+msgstr ""
+
+#: src/class-settings.php:804
+msgid "Redirect to login (show app snippet)"
+msgstr ""
+
+#: src/class-settings.php:805
+msgid "Redirect to login (hide app snippet)"
+msgstr ""
+
+#: src/class-settings.php:806
+msgid "Return 404"
+msgstr ""
+
+#: src/class-settings.php:808
+msgid "What should happen when a logged-out visitor tries to open a private app? \"Show page\" uses your site’s theme. An app snippet briefly introduces the app and links to its page on WP Apps."
+msgstr ""
+
+#: src/class-settings.php:810
+msgid "On your own site, you can try this by opening an app in an incognito window. This does not work in WordPress Playground."
+msgstr ""
+
+#: src/class-settings.php:814
+msgid "To try it, open these in an incognito window:"
+msgstr ""
+
+#: src/class-settings.php:834
+msgid "WP Apps library"
+msgstr ""
+
+#: src/class-settings.php:837
+msgid "Load from"
+msgstr ""
+
+#. translators: 1: Plugin folder slug. 2: Loaded wp-app version.
+#: src/class-settings.php:839
+#, php-format
+msgid "First plugin (%1$s, wp-app %2$s)"
+msgstr ""
+
+#: src/class-settings.php:845
+msgid "Choose which active plugin supplies the shared wp-app framework. The change takes effect on the next request."
+msgstr ""
+
+#: src/class-settings.php:1076
+msgid "Toolbar"
+msgstr ""
+
+#: src/class-settings.php:1137
+msgid "Not detected"
+msgstr ""
+
+#: src/class-settings.php:1138
+msgid "the loaded copy"
+msgstr ""
+
+#: src/class-settings.php:1141
+msgid "Unknown"
+msgstr ""
+
+#. translators: 1: Plugin name and version. 2: Loaded wp-app version.
+#: src/class-settings.php:1159
+#, php-format
+msgid "%1$s is using its bundled wp-app %2$s"
+msgstr ""
+
+#. translators: 1: Plugin name and version. 2: Loaded wp-app version. 3: Plugin name and version providing wp-app.
+#: src/class-settings.php:1168
+#, php-format
+msgid "%1$s is using wp-app %2$s from %3$s"
+msgstr ""
+
+#. translators: 1: Plugin name and version. 2: Loaded wp-app version.
+#: src/class-settings.php:1178
+#, php-format
+msgid "%1$s is using wp-app %2$s"
+msgstr ""
+
+#: src/class-settings.php:1189
+msgid "The active wp-app copy comes from this plugin."
+msgstr ""
+
+#. translators: 1: Plugin name and version. 2: Plugin name and version providing wp-app.
+#: src/class-settings.php:1194
+#, php-format
+msgid "%1$s includes wp-app, but the copy from %2$s was loaded first."
+msgstr ""
+
+#. translators: 1: Expected wp-app version constraint. 2: Loaded wp-app version.
+#: src/class-settings.php:1203
+#, php-format
+msgid "This app asks for %1$s and is using wp-app %2$s."
+msgstr ""
+
+#. translators: 1: Plugin name and version. 2: Loaded wp-app version.
+#: src/class-settings.php:1212
+#, php-format
+msgid "%1$s is using wp-app %2$s."
+msgstr ""
+
+#: src/class-settings.php:1221
+msgid "App plugin"
+msgstr ""
+
+#: src/class-settings.php:1225
+msgid "requires wp-app"
+msgstr ""
+
+#: src/class-settings.php:1228
+msgid "wp-app requirement not detected"
+msgstr ""
+
+#. translators: %s: Path to the composer.json file that declares the wp-app package requirement.
+#. translators: %s: Plugin name and version providing the loaded wp-app package.
+#. translators: %s: Filesystem path to the loaded wp-app package.
+#: src/class-settings.php:1232
+#: src/class-settings.php:1240
+#: src/class-settings.php:1243
+#, php-format
+msgid "from %s"
+msgstr ""
+
+#: src/class-settings.php:1235
+msgid "Active wp-app"
+msgstr ""
+
+#: src/class-settings.php:1245
+msgid "Launchers"
+msgstr ""
+
+#: src/class-settings.php:1267
+#: src/class-settings.php:1277
+msgid "plugin not active"
+msgstr ""
+
+#: src/class-settings.php:1269
+msgid "active, apps registered as desktop icons"
+msgstr ""
+
+#: src/class-settings.php:1271
+msgid "active (legacy Desktop Mode API), apps registered as desktop icons"
+msgstr ""
+
+#: src/class-settings.php:1277
+msgid "active, apps registered via my_apps_plugins"
+msgstr ""
+
+#: src/class-settings.php:1426
+#: src/class-settings.php:1473
+msgid "This app"
+msgstr ""
+
+#: src/class-settings.php:1709
+#: src/class-settings.php:1717
+#: src/class-settings.php:1733
+msgid "Not shown in the masterbar."
+msgstr ""
+
+#: src/class-settings.php:1710
+msgid "No WpApp masterbar instance is registered for"
+msgstr ""
+
+#: src/class-settings.php:1718
+msgid "This app disabled its automatic masterbar link, so there is no masterbar entry to customize for"
+msgstr ""
+
+#: src/class-settings.php:1725
+msgid "Hidden for you."
+msgstr ""
+
+#: src/class-settings.php:1726
+msgid "The current user does not have access to"
+msgstr ""
+
+#: src/class-settings.php:1734
+msgid "Icon and text are both disabled for"
+msgstr ""
+
+#: src/class-settings.php:1742
+msgid "Shown in the overflow menu."
+msgstr ""
+
+#: src/class-settings.php:1743
+msgid "Inactive app pages collect this app under the Apps overflow menu for"
+msgstr ""
+
+#: src/class-settings.php:1749
+msgid "Shown only on its app pages."
+msgstr ""
+
+#: src/class-settings.php:1750
+msgid "The global setting hides inactive app links unless Always show this menu entry is enabled for"
+msgstr ""
+
+#: src/class-themes.php:26
+msgid "Default"
+msgstr ""
+
+#: src/class-themes.php:130
+msgid "Themes"
+msgstr ""
+
+#: src/class-wpapp.php:599
+msgid "Log in"
+msgstr ""
+
+#. translators: %s: App name.
+#: src/class-wpapp.php:686
+#, php-format
+msgid "Curious about %s?"
+msgstr ""
+
+#: src/class-wpapp.php:690
+msgid "You can have your own, too."
+msgstr ""
+
+#. translators: %s: App name.
+#: src/class-wpapp.php:693
+#, php-format
+msgid "Explore %s →"
+msgstr ""
+
+#: src/rest/class-access.php:322
+msgid "Authentication is required to read this data."
+msgstr ""

@@ -37,8 +37,8 @@ class Settings {
      */
     public static function add_settings_page() {
         add_options_page(
-            __( 'WP Apps' ),
-            __( 'WP Apps' ),
+            __( 'WP Apps', 'wp-app' ),
+            __( 'WP Apps', 'wp-app' ),
             'manage_options',
             'wp-apps',
             [ __CLASS__, 'render_settings_page' ]
@@ -51,8 +51,8 @@ class Settings {
     public static function add_legacy_settings_page_alias() {
         add_submenu_page(
             null,
-            __( 'WP Apps' ),
-            __( 'WP Apps' ),
+            __( 'WP Apps', 'wp-app' ),
+            __( 'WP Apps', 'wp-app' ),
             'manage_options',
             'wp-app-masterbar',
             [ __CLASS__, 'redirect_legacy_settings_page' ]
@@ -387,13 +387,13 @@ class Settings {
 
             return [
                 'slug'    => '' !== $slug ? $slug : self::get_symlinked_wp_app_label( $path ),
-                'version' => '' !== $version ? $version : ( defined( 'WP_APP_VERSION' ) ? WP_APP_VERSION : __( 'unknown' ) ),
+                'version' => '' !== $version ? $version : ( defined( 'WP_APP_VERSION' ) ? WP_APP_VERSION : __( 'unknown', 'wp-app' ) ),
             ];
         }
 
         return [
-            'slug'    => __( 'unknown source' ),
-            'version' => defined( 'WP_APP_VERSION' ) ? WP_APP_VERSION : __( 'unknown' ),
+            'slug'    => __( 'unknown source', 'wp-app' ),
+            'version' => defined( 'WP_APP_VERSION' ) ? WP_APP_VERSION : __( 'unknown', 'wp-app' ),
         ];
     }
 
@@ -436,11 +436,11 @@ class Settings {
         $name = basename( $path );
 
         if ( '' === $name || '.' === $name ) {
-            return __( 'unknown source' );
+            return __( 'unknown source', 'wp-app' );
         }
 
         /* translators: %s: Directory name of a symlinked wp-app package. */
-        return sprintf( __( '%s (symlinked)' ), $name );
+        return sprintf( __( '%s (symlinked)', 'wp-app' ), $name );
     }
 
     /**
@@ -488,10 +488,10 @@ class Settings {
         if ( '' !== $version ) {
             if ( $is_loaded ) {
                 /* translators: %s: The loaded wp-app package version. */
-                $label .= sprintf( __( ' — wp-app %s (active)' ), $version );
+                $label .= sprintf( __( ' — wp-app %s (active)', 'wp-app' ), $version );
             } else {
                 /* translators: %s: The bundled wp-app package version. */
-                $label .= sprintf( __( ' — wp-app %s' ), $version );
+                $label .= sprintf( __( ' — wp-app %s', 'wp-app' ), $version );
             }
         }
 
@@ -661,22 +661,22 @@ class Settings {
             'ajaxUrl'       => admin_url( 'admin-ajax.php' ),
             'nonce'         => wp_create_nonce( 'wp-app-admin-bar-refresh' ),
             'dashicons'     => self::get_dashicon_options(),
-            'saved'         => __( 'Saved' ),
-            'saving'        => __( 'Saving…' ),
-            'failed'        => __( 'Save failed. Your changes are still on this page. Try Save Changes again.' ),
-            'launcher'      => __( 'Launcher' ),
-            'hidden'        => __( 'Hidden from launcher' ),
-            'pinned'        => __( 'Pinned to desktop' ),
-            'overflow'      => __( 'Overflow' ),
-            'pinBoundary'   => __( 'Drag or use Left and Right arrow keys to choose how many apps stay pinned.' ),
-            'emptyLauncher' => __( 'No apps in the launcher. Enable Show in launcher in an app’s options.' ),
-            'emptyDesktop'  => __( 'No pinned icons. Pin an app using the menu below.' ),
-            'moveEarlier'   => __( 'Move earlier' ),
-            'moveLater'     => __( 'Move later' ),
+            'saved'         => __( 'Saved', 'wp-app' ),
+            'saving'        => __( 'Saving…', 'wp-app' ),
+            'failed'        => __( 'Save failed. Your changes are still on this page. Try Save Changes again.', 'wp-app' ),
+            'launcher'      => __( 'Launcher', 'wp-app' ),
+            'hidden'        => __( 'Hidden from launcher', 'wp-app' ),
+            'pinned'        => __( 'Pinned to desktop', 'wp-app' ),
+            'overflow'      => __( 'Overflow', 'wp-app' ),
+            'pinBoundary'   => __( 'Drag or use Left and Right arrow keys to choose how many apps stay pinned.', 'wp-app' ),
+            'emptyLauncher' => __( 'No apps in the launcher. Enable Show in launcher in an app’s options.', 'wp-app' ),
+            'emptyDesktop'  => __( 'No pinned icons. Pin an app using the menu below.', 'wp-app' ),
+            'moveEarlier'   => __( 'Move earlier', 'wp-app' ),
+            'moveLater'     => __( 'Move later', 'wp-app' ),
         ];
         ?>
         <div class="wrap wp-app-navigation-settings" data-wp-app-config="<?php echo esc_attr( wp_json_encode( $config ) ); ?>">
-            <h1><?php echo esc_html__( 'WP Apps' ); ?></h1>
+            <h1><?php echo esc_html__( 'WP Apps', 'wp-app' ); ?></h1>
             <form method="post" action="options.php" data-wp-app-settings-form>
                 <?php settings_fields( 'wp_app_masterbar' ); ?>
                 <p class="wp-app-settings-save-status" data-wp-app-save-status role="status" aria-live="polite" hidden></p>
@@ -684,8 +684,8 @@ class Settings {
                     <input type="hidden" name="<?php echo esc_attr( self::OPTION . '[' . $legacy . ']' ); ?>" value="<?php echo empty( $settings[ $legacy ] ) ? '0' : '1'; ?>">
                 <?php endforeach; ?>
                 <details class="wp-app-settings-section">
-                    <summary><h2><?php echo esc_html__( 'Apps' ); ?></h2></summary>
-                    <p><?php echo esc_html__( 'Edit app names, icons, and visibility here or select an app in either preview. Names and icons are shared everywhere. Hiding an app changes navigation, not access to its URL.' ); ?></p>
+                    <summary><h2><?php echo esc_html__( 'Apps', 'wp-app' ); ?></h2></summary>
+                    <p><?php echo esc_html__( 'Edit app names, icons, and visibility here or select an app in either preview. Names and icons are shared everywhere. Hiding an app changes navigation, not access to its URL.', 'wp-app' ); ?></p>
                     <div class="wp-app-settings-apps" data-wp-app-settings-list>
                         <?php foreach ( $apps as $app_path => $metadata ) : ?>
                             <?php
@@ -702,22 +702,28 @@ class Settings {
                                 data-default-color="<?php echo esc_attr( $metadata['icon_color'] ?? '' ); ?>"
                                 data-navigation-enabled="<?php echo $can_customize ? '1' : '0'; ?>">
                                 <summary>
-                                    <span class="wp-app-settings-app-icon"><?php echo Masterbar::get_app_link_icon_html_for_app( $app_path, $metadata, $title ); ?></span>
-                                    <span><strong data-app-name><?php echo esc_html( $app_name ); ?></strong><small data-app-visibility><?php echo esc_html( $app_settings['show_in_launcher'] ? __( 'Launcher' ) : __( 'Hidden from launcher' ) ); ?><?php echo $app_settings['pin_to_desktop'] ? ' · ' . esc_html__( 'Pinned to desktop' ) : ''; ?></small></span>
+                                    <span class="wp-app-settings-app-icon">
+                                    <?php
+                                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon builder escapes URLs, text, classes, and attributes.
+                                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon builder escapes URLs, text, classes, and attributes.
+									echo Masterbar::get_app_link_icon_html_for_app( $app_path, $metadata, $title );
+                                    ?>
+                                    </span>
+                                    <span><strong data-app-name><?php echo esc_html( $app_name ); ?></strong><small data-app-visibility><?php echo esc_html( $app_settings['show_in_launcher'] ? __( 'Launcher', 'wp-app' ) : __( 'Hidden from launcher', 'wp-app' ) ); ?><?php echo $app_settings['pin_to_desktop'] ? ' · ' . esc_html__( 'Pinned to desktop', 'wp-app' ) : ''; ?></small></span>
                                 </summary>
                                 <div class="wp-app-settings-editor" data-app-editor>
                                     <?php if ( ! $can_customize ) : ?>
-                                        <p><?php echo esc_html__( 'This app has disabled its navigation entry or is not available to your account.' ); ?></p>
+                                        <p><?php echo esc_html__( 'This app has disabled its navigation entry or is not available to your account.', 'wp-app' ); ?></p>
                                     <?php endif; ?>
                                     <?php foreach ( [ 'show_icon', 'show_text', 'generate_letter_icon', 'always_show' ] as $legacy ) : ?>
                                         <input type="hidden" name="<?php echo esc_attr( self::get_field_name( $app_path, $legacy ) ); ?>" value="<?php echo empty( $app_settings[ $legacy ] ) ? '0' : '1'; ?>">
                                     <?php endforeach; ?>
                                     <?php
                                     $fields = [
-                                        'title'           => [ __( 'Name' ), $app_settings['title'], $app_name ],
-                                        'icon'            => [ __( 'Icon' ), self::get_effective_app_icon_value( $app_settings, $metadata ), __( 'e.g. dashicons-admin-site or https://example.org/icon.svg' ) ],
-                                        'icon_background' => [ __( 'Icon background' ), self::get_effective_app_setting_value( $app_settings, $metadata, 'icon_background' ), __( 'e.g. #2271b1 or linear-gradient(135deg, #f7971e, #ffd200)' ) ],
-                                        'icon_color'      => [ __( 'Icon color' ), self::get_effective_app_setting_value( $app_settings, $metadata, 'icon_color' ), __( 'e.g. #fff' ) ],
+                                        'title'           => [ __( 'Name', 'wp-app' ), $app_settings['title'], $app_name ],
+                                        'icon'            => [ __( 'Icon', 'wp-app' ), self::get_effective_app_icon_value( $app_settings, $metadata ), __( 'e.g. dashicons-admin-site or https://example.org/icon.svg', 'wp-app' ) ],
+                                        'icon_background' => [ __( 'Icon background', 'wp-app' ), self::get_effective_app_setting_value( $app_settings, $metadata, 'icon_background' ), __( 'e.g. #2271b1 or linear-gradient(135deg, #f7971e, #ffd200)', 'wp-app' ) ],
+                                        'icon_color'      => [ __( 'Icon color', 'wp-app' ), self::get_effective_app_setting_value( $app_settings, $metadata, 'icon_color' ), __( 'e.g. #fff', 'wp-app' ) ],
                                     ];
                                     ?>
                                     <?php foreach ( $fields as $field => $definition ) : ?>
@@ -726,11 +732,11 @@ class Settings {
                                             <input class="regular-text" type="text" id="<?php echo esc_attr( self::get_field_id( $app_path, $field ) ); ?>" name="<?php echo esc_attr( self::get_field_name( $app_path, $field ) ); ?>" data-wp-app-setting="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $definition[1] ); ?>" placeholder="<?php echo esc_attr( $definition[2] ); ?>"<?php echo 'icon' === $field ? ' data-wp-app-dashicon-autocomplete="1"' : ''; ?>>
                                         </p>
                                     <?php endforeach; ?>
-                                    <p class="description"><?php echo esc_html__( 'Use an image URL, emoji, letter, or Dashicon class for the icon.' ); ?></p>
+                                    <p class="description"><?php echo esc_html__( 'Use an image URL, emoji, letter, or Dashicon class for the icon.', 'wp-app' ); ?></p>
                                     <div class="wp-app-settings-visibility">
                                         <?php if ( $can_customize ) : ?>
-                                            <?php self::render_checkbox( $app_path, 'show_in_launcher', $app_settings['show_in_launcher'], __( 'Show in launcher' ) ); ?>
-                                            <?php self::render_checkbox( $app_path, 'pin_to_desktop', $app_settings['pin_to_desktop'], __( 'Pin to desktop top bar' ) ); ?>
+                                            <?php self::render_checkbox( $app_path, 'show_in_launcher', $app_settings['show_in_launcher'], __( 'Show in launcher', 'wp-app' ) ); ?>
+                                            <?php self::render_checkbox( $app_path, 'pin_to_desktop', $app_settings['pin_to_desktop'], __( 'Pin to desktop top bar', 'wp-app' ) ); ?>
                                         <?php else : ?>
                                             <?php foreach ( [ 'show_in_launcher', 'pin_to_desktop' ] as $field ) : ?>
                                                 <input type="hidden" name="<?php echo esc_attr( self::get_field_name( $app_path, $field ) ); ?>" value="<?php echo empty( $app_settings[ $field ] ) ? '0' : '1'; ?>">
@@ -739,7 +745,7 @@ class Settings {
                                     </div>
                                     <?php if ( count( $themes ) > 1 ) : ?>
                                         <p class="wp-app-settings-field">
-                                            <label for="<?php echo esc_attr( self::get_field_id( $app_path, 'default_theme' ) ); ?>"><?php echo esc_html__( 'Default theme' ); ?></label>
+                                            <label for="<?php echo esc_attr( self::get_field_id( $app_path, 'default_theme' ) ); ?>"><?php echo esc_html__( 'Default theme', 'wp-app' ); ?></label>
                                             <select id="<?php echo esc_attr( self::get_field_id( $app_path, 'default_theme' ) ); ?>" name="<?php echo esc_attr( self::get_field_name( $app_path, 'default_theme' ) ); ?>">
                                                 <?php foreach ( $themes as $slug => $theme ) : ?>
                                                     <option value="<?php echo esc_attr( $slug ); ?>" <?php selected( $app_settings['default_theme'], $slug ); ?>><?php echo esc_html( $theme['name'] ?? $slug ); ?></option>
@@ -755,21 +761,21 @@ class Settings {
                         <?php
                         if ( empty( $apps ) ) :
 							?>
-                            <p><?php echo esc_html__( 'No WpApp apps are currently registered.' ); ?></p><?php endif; ?>
+                            <p><?php echo esc_html__( 'No WpApp apps are currently registered.', 'wp-app' ); ?></p><?php endif; ?>
                     </div>
                 </details>
                 <details class="wp-app-settings-section">
-                    <summary><h2><?php echo esc_html__( 'Launcher' ); ?></h2></summary>
-                    <p><?php echo esc_html__( 'Select a tile to edit or hide it. Drag to reorder. Hiding an app here does not unpin it.' ); ?></p>
+                    <summary><h2><?php echo esc_html__( 'Launcher', 'wp-app' ); ?></h2></summary>
+                    <p><?php echo esc_html__( 'Select a tile to edit or hide it. Drag to reorder. Hiding an app here does not unpin it.', 'wp-app' ); ?></p>
                     <?php self::render_navigation_preview( 'launcher' ); ?>
                 </details>
                 <details class="wp-app-settings-section" open>
-                    <summary><h2><?php echo esc_html__( 'Desktop top bar' ); ?></h2></summary>
-                    <p><?php echo esc_html__( 'Drag apps or move the divider to choose what stays pinned. Five apps are pinned by default; fewer may fit on smaller screens.' ); ?></p>
-                    <p><?php echo esc_html__( 'When all launcher apps are visible in the top bar, the dropdown shows only WP Apps settings. Otherwise, and on mobile, it shows the launcher.' ); ?></p>
+                    <summary><h2><?php echo esc_html__( 'Desktop top bar', 'wp-app' ); ?></h2></summary>
+                    <p><?php echo esc_html__( 'Drag apps or move the divider to choose what stays pinned. Five apps are pinned by default; fewer may fit on smaller screens.', 'wp-app' ); ?></p>
+                    <p><?php echo esc_html__( 'When all launcher apps are visible in the top bar, the dropdown shows only WP Apps settings. Otherwise, and on mobile, it shows the launcher.', 'wp-app' ); ?></p>
                     <?php self::render_navigation_preview( 'desktop' ); ?>
-                    <p><label for="wp-app-add-pin"><?php echo esc_html__( 'Add another app' ); ?></label>
-                        <select id="wp-app-add-pin" data-add-pin><option value=""><?php echo esc_html__( 'Choose an app…' ); ?></option>
+                    <p><label for="wp-app-add-pin"><?php echo esc_html__( 'Add another app', 'wp-app' ); ?></label>
+                        <select id="wp-app-add-pin" data-add-pin><option value=""><?php echo esc_html__( 'Choose an app…', 'wp-app' ); ?></option>
                             <?php foreach ( $apps as $path => $metadata ) : ?>
                                 <?php
                                 if ( ! self::can_customize_navigation( $path ) ) {
@@ -781,31 +787,31 @@ class Settings {
                     </p>
                 </details>
                 <dialog class="wp-app-settings-popover" aria-labelledby="wp-app-editor-heading" data-app-dialog>
-                    <div class="wp-app-settings-popover-header"><h2 id="wp-app-editor-heading"></h2><button type="button" class="button" data-close-editor><?php echo esc_html__( 'Done' ); ?></button></div>
+                    <div class="wp-app-settings-popover-header"><h2 id="wp-app-editor-heading"></h2><button type="button" class="button" data-close-editor><?php echo esc_html__( 'Done', 'wp-app' ); ?></button></div>
                     <p data-editor-status role="status" aria-live="polite" hidden></p>
                     <div data-editor-slot></div>
                     <div class="wp-app-settings-move-controls">
-                        <button type="button" class="button" data-move="-1"><?php echo esc_html__( 'Move earlier' ); ?></button>
-                        <button type="button" class="button" data-move="1"><?php echo esc_html__( 'Move later' ); ?></button>
+                        <button type="button" class="button" data-move="-1"><?php echo esc_html__( 'Move earlier', 'wp-app' ); ?></button>
+                        <button type="button" class="button" data-move="1"><?php echo esc_html__( 'Move later', 'wp-app' ); ?></button>
                     </div>
                 </dialog>
                 <table class="form-table" role="presentation">
                     <tr>
-                        <th scope="row"><label for="wp-app-anonymous-access"><?php echo esc_html__( 'Logged-out behavior' ); ?></label></th>
+                        <th scope="row"><label for="wp-app-anonymous-access"><?php echo esc_html__( 'Logged-out behavior', 'wp-app' ); ?></label></th>
                         <td>
                             <select id="wp-app-anonymous-access" name="<?php echo esc_attr( self::OPTION ); ?>[login_behavior]" aria-describedby="wp-app-anonymous-access-description">
-                                <option value="landing" <?php selected( $login_behavior, 'landing' ); ?>><?php echo esc_html__( 'Show page with app snippet' ); ?></option>
-                                <option value="redirect" <?php selected( $login_behavior, 'redirect' ); ?>><?php echo esc_html__( 'Redirect to login (show app snippet)' ); ?></option>
-                                <option value="redirect_plain" <?php selected( $login_behavior, 'redirect_plain' ); ?>><?php echo esc_html__( 'Redirect to login (hide app snippet)' ); ?></option>
-                                <option value="404" <?php selected( $login_behavior, '404' ); ?>><?php echo esc_html__( 'Return 404' ); ?></option>
+                                <option value="landing" <?php selected( $login_behavior, 'landing' ); ?>><?php echo esc_html__( 'Show page with app snippet', 'wp-app' ); ?></option>
+                                <option value="redirect" <?php selected( $login_behavior, 'redirect' ); ?>><?php echo esc_html__( 'Redirect to login (show app snippet)', 'wp-app' ); ?></option>
+                                <option value="redirect_plain" <?php selected( $login_behavior, 'redirect_plain' ); ?>><?php echo esc_html__( 'Redirect to login (hide app snippet)', 'wp-app' ); ?></option>
+                                <option value="404" <?php selected( $login_behavior, '404' ); ?>><?php echo esc_html__( 'Return 404', 'wp-app' ); ?></option>
                             </select>
-                            <p class="description" id="wp-app-anonymous-access-description"><?php echo esc_html__( 'What should happen when a logged-out visitor tries to open a private app? "Show page" uses your site’s theme. An app snippet briefly introduces the app and links to its page on WP Apps.' ); ?></p>
+                            <p class="description" id="wp-app-anonymous-access-description"><?php echo esc_html__( 'What should happen when a logged-out visitor tries to open a private app? "Show page" uses your site’s theme. An app snippet briefly introduces the app and links to its page on WP Apps.', 'wp-app' ); ?></p>
                             <?php if ( defined( 'PLAYGROUND_AUTO_LOGIN_AS_USER' ) ) : ?>
-                                <p class="description"><?php echo esc_html__( 'On your own site, you can try this by opening an app in an incognito window. This does not work in WordPress Playground.' ); ?></p>
+                                <p class="description"><?php echo esc_html__( 'On your own site, you can try this by opening an app in an incognito window. This does not work in WordPress Playground.', 'wp-app' ); ?></p>
                             <?php elseif ( $apps ) : ?>
                                 <p class="description">
                                     <?php
-                                    echo esc_html__( 'To try it, open these in an incognito window:' ) . ' ';
+                                    echo esc_html__( 'To try it, open these in an incognito window:', 'wp-app' ) . ' ';
                                     $first_app_link = true;
                                     foreach ( $apps as $app_path => $metadata ) {
                                         $app_settings = self::get_app_settings( $app_path );
@@ -825,18 +831,18 @@ class Settings {
                     <?php $loaded_provider = self::get_loaded_wp_app_provider( $apps ); ?>
                     <tr>
                         <th scope="row">
-                            <label for="wp-app-provider"><?php echo esc_html__( 'WP Apps library' ); ?></label>
+                            <label for="wp-app-provider"><?php echo esc_html__( 'WP Apps library', 'wp-app' ); ?></label>
                         </th>
                         <td>
-                            <span><?php echo esc_html__( 'Load from' ); ?></span>
+                            <span><?php echo esc_html__( 'Load from', 'wp-app' ); ?></span>
                             <select id="wp-app-provider" name="<?php echo esc_attr( self::OPTION ); ?>[provider]">
-                                <option value=""><?php echo esc_html( sprintf( /* translators: 1: Plugin folder slug. 2: Loaded wp-app version. */ __( 'First plugin (%1$s, wp-app %2$s)' ), $loaded_provider['slug'], $loaded_provider['version'] ) ); ?></option>
+                                <option value=""><?php echo esc_html( sprintf( /* translators: 1: Plugin folder slug. 2: Loaded wp-app version. */ __( 'First plugin (%1$s, wp-app %2$s)', 'wp-app' ), $loaded_provider['slug'], $loaded_provider['version'] ) ); ?></option>
                                 <?php foreach ( $providers as $slug => $provider ) : ?>
                                     <option value="<?php echo esc_attr( $slug ); ?>" <?php selected( $settings['provider'], $slug ); ?>><?php echo esc_html( $provider['label'] ); ?></option>
                                 <?php endforeach; ?>
                             </select>
                             <?php if ( count( $providers ) > 1 ) : ?>
-                                <p class="description"><?php echo esc_html__( 'Choose which active plugin supplies the shared wp-app framework. The change takes effect on the next request.' ); ?></p>
+                                <p class="description"><?php echo esc_html__( 'Choose which active plugin supplies the shared wp-app framework. The change takes effect on the next request.', 'wp-app' ); ?></p>
                             <?php endif; ?>
                         </td>
                     </tr>
@@ -866,7 +872,10 @@ class Settings {
                 $name = '' !== trim( $app['title'] ) ? trim( $app['title'] ) : ( $metadata['name'] ?? $path );
                 ?>
                 <button type="button" class="wp-app-settings-tile" data-edit-app="<?php echo esc_attr( $path ); ?>" title="<?php echo esc_attr( $name ); ?>" aria-label="<?php echo esc_attr( $name ); ?>" draggable="true">
-                    <?php echo Masterbar::get_app_link_icon_html_for_app( $path, $metadata, $name ); ?>
+                    <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon builder escapes URLs, text, classes, and attributes.
+                                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon builder escapes URLs, text, classes, and attributes.
+					echo Masterbar::get_app_link_icon_html_for_app( $path, $metadata, $name );
+					?>
                     <?php
                     if ( 'launcher' === $placement ) :
 						?>
@@ -1064,7 +1073,7 @@ class Settings {
         ?>
         <div class="wp-app-masterbar-preview-wrap<?php echo $is_hidden ? ' is-hidden' : ''; ?>">
             <div id="wpadminbar" class="nojq">
-                <div class="quicklinks" id="wp-toolbar" role="navigation" aria-label="<?php echo esc_attr__( 'Toolbar' ); ?>">
+                <div class="quicklinks" id="wp-toolbar" role="navigation" aria-label="<?php echo esc_attr__( 'Toolbar', 'wp-app' ); ?>">
                     <ul role="menu" id="wp-admin-bar-root-default" class="ab-top-menu">
                         <li role="group" id="<?php echo esc_attr( self::get_admin_bar_node_id( $app_path ) ); ?>" class="<?php echo ! empty( $menu_items ) ? 'menupop ' : ''; ?>wp-app-admin-link">
                             <a class="ab-item" role="menuitem" href="<?php echo esc_url( isset( $metadata['url'] ) ? $metadata['url'] : '#' ); ?>"<?php echo ! empty( $menu_items ) ? ' aria-expanded="false"' : ''; ?>>
@@ -1125,11 +1134,11 @@ class Settings {
         $package         = $metadata['wp_app_package'];
         $loaded          = isset( $package['loaded'] ) && is_array( $package['loaded'] ) ? $package['loaded'] : [];
         $has_expected    = isset( $package['expected'] ) && '' !== (string) $package['expected'];
-        $expected        = $has_expected ? (string) $package['expected'] : __( 'Not detected' );
-        $loaded_version  = isset( $loaded['version'] ) && '' !== (string) $loaded['version'] ? (string) $loaded['version'] : __( 'the loaded copy' );
+        $expected        = $has_expected ? (string) $package['expected'] : __( 'Not detected', 'wp-app' );
+        $loaded_version  = isset( $loaded['version'] ) && '' !== (string) $loaded['version'] ? (string) $loaded['version'] : __( 'the loaded copy', 'wp-app' );
         $loaded_raw_path = isset( $loaded['path'] ) ? (string) $loaded['path'] : '';
         $source_raw_path = isset( $package['expected_source'] ) ? (string) $package['expected_source'] : '';
-        $loaded_path     = '' !== $loaded_raw_path ? self::format_filesystem_path( $loaded_raw_path ) : __( 'Unknown' );
+        $loaded_path     = '' !== $loaded_raw_path ? self::format_filesystem_path( $loaded_raw_path ) : __( 'Unknown', 'wp-app' );
         $expected_source = '' !== $source_raw_path ? self::format_filesystem_path( $source_raw_path ) : '';
         $expected_plugin = self::get_wp_content_plugin_slug( $expected_source );
         $loaded_plugin   = self::get_wp_content_plugin_slug( $loaded_path );
@@ -1147,7 +1156,7 @@ class Settings {
                     echo esc_html(
                         sprintf(
                             /* translators: 1: Plugin name and version. 2: Loaded wp-app version. */
-                            __( '%1$s is using its bundled wp-app %2$s' ),
+                            __( '%1$s is using its bundled wp-app %2$s', 'wp-app' ),
                             $app_label,
                             $loaded_version
                         )
@@ -1156,7 +1165,7 @@ class Settings {
                     echo esc_html(
                         sprintf(
                             /* translators: 1: Plugin name and version. 2: Loaded wp-app version. 3: Plugin name and version providing wp-app. */
-                            __( '%1$s is using wp-app %2$s from %3$s' ),
+                            __( '%1$s is using wp-app %2$s from %3$s', 'wp-app' ),
                             $app_label,
                             $loaded_version,
                             $provider_label
@@ -1166,7 +1175,7 @@ class Settings {
                     echo esc_html(
                         sprintf(
                             /* translators: 1: Plugin name and version. 2: Loaded wp-app version. */
-                            __( '%1$s is using wp-app %2$s' ),
+                            __( '%1$s is using wp-app %2$s', 'wp-app' ),
                             $app_label,
                             $loaded_version
                         )
@@ -1177,12 +1186,12 @@ class Settings {
             <p class="description wp-app-settings-package-summary">
                 <?php
                 if ( $using_own_copy ) {
-                    echo esc_html__( 'The active wp-app copy comes from this plugin.' );
+                    echo esc_html__( 'The active wp-app copy comes from this plugin.', 'wp-app' );
                 } elseif ( $using_other && '' !== $provider_label ) {
                     echo esc_html(
                         sprintf(
                             /* translators: 1: Plugin name and version. 2: Plugin name and version providing wp-app. */
-                            __( '%1$s includes wp-app, but the copy from %2$s was loaded first.' ),
+                            __( '%1$s includes wp-app, but the copy from %2$s was loaded first.', 'wp-app' ),
                             $app_label,
                             $provider_label
                         )
@@ -1191,7 +1200,7 @@ class Settings {
                     echo esc_html(
                         sprintf(
                             /* translators: 1: Expected wp-app version constraint. 2: Loaded wp-app version. */
-                            __( 'This app asks for %1$s and is using wp-app %2$s.' ),
+                            __( 'This app asks for %1$s and is using wp-app %2$s.', 'wp-app' ),
                             $expected,
                             $loaded_version
                         )
@@ -1200,7 +1209,7 @@ class Settings {
                     echo esc_html(
                         sprintf(
                             /* translators: 1: Plugin name and version. 2: Loaded wp-app version. */
-                            __( '%1$s is using wp-app %2$s.' ),
+                            __( '%1$s is using wp-app %2$s.', 'wp-app' ),
                             $app_label,
                             $loaded_version
                         )
@@ -1209,31 +1218,31 @@ class Settings {
                 ?>
             </p>
             <dl>
-                <dt><?php echo esc_html__( 'App plugin' ); ?></dt>
+                <dt><?php echo esc_html__( 'App plugin', 'wp-app' ); ?></dt>
                 <dd>
                     <?php echo esc_html( $app_label ); ?>
                     <?php if ( $has_expected ) : ?>
-                        <span class="description"><?php echo esc_html__( 'requires wp-app' ); ?></span>
+                        <span class="description"><?php echo esc_html__( 'requires wp-app', 'wp-app' ); ?></span>
                         <code><?php echo esc_html( $expected ); ?></code>
                     <?php else : ?>
-                        <span class="description"><?php echo esc_html__( 'wp-app requirement not detected' ); ?></span>
+                        <span class="description"><?php echo esc_html__( 'wp-app requirement not detected', 'wp-app' ); ?></span>
                     <?php endif; ?>
                     <?php if ( '' !== $expected_source ) : ?>
                         <?php /* translators: %s: Path to the composer.json file that declares the wp-app package requirement. */ ?>
-                        <span class="description"><?php echo esc_html( sprintf( __( 'from %s' ), $expected_source ) ); ?></span>
+                        <span class="description"><?php echo esc_html( sprintf( __( 'from %s', 'wp-app' ), $expected_source ) ); ?></span>
                     <?php endif; ?>
                 </dd>
-                <dt><?php echo esc_html__( 'Active wp-app' ); ?></dt>
+                <dt><?php echo esc_html__( 'Active wp-app', 'wp-app' ); ?></dt>
                 <dd>
                     <code><?php echo esc_html( $loaded_version ); ?></code>
                     <?php if ( '' !== $provider_label ) : ?>
                         <?php /* translators: %s: Plugin name and version providing the loaded wp-app package. */ ?>
-                        <span class="description"><?php echo esc_html( sprintf( __( 'from %s' ), $provider_label ) ); ?></span>
+                        <span class="description"><?php echo esc_html( sprintf( __( 'from %s', 'wp-app' ), $provider_label ) ); ?></span>
                     <?php endif; ?>
                     <?php /* translators: %s: Filesystem path to the loaded wp-app package. */ ?>
-                    <span class="description"><?php echo esc_html( sprintf( __( 'from %s' ), $loaded_path ) ); ?></span>
+                    <span class="description"><?php echo esc_html( sprintf( __( 'from %s', 'wp-app' ), $loaded_path ) ); ?></span>
                 </dd>
-                <dt><?php echo esc_html__( 'Launchers' ); ?></dt>
+                <dt><?php echo esc_html__( 'Launchers', 'wp-app' ); ?></dt>
                 <dd>
                     <?php foreach ( self::get_launcher_status() as $launcher ) : ?>
                         <?php echo esc_html( $launcher['label'] ); ?>:
@@ -1255,17 +1264,17 @@ class Settings {
         $my_apps_active = class_exists( 'My_Apps\\My_Apps' ) || function_exists( 'my_apps_get_apps' );
 
         if ( ! Openstation::is_available() ) {
-            $openstation_status = __( 'plugin not active' );
+            $openstation_status = __( 'plugin not active', 'wp-app' );
         } elseif ( 'openstation' === Openstation::get_prefix() ) {
-            $openstation_status = __( 'active, apps registered as desktop icons' );
+            $openstation_status = __( 'active, apps registered as desktop icons', 'wp-app' );
         } else {
-            $openstation_status = __( 'active (legacy Desktop Mode API), apps registered as desktop icons' );
+            $openstation_status = __( 'active (legacy Desktop Mode API), apps registered as desktop icons', 'wp-app' );
         }
 
         return [
             [
                 'label'  => 'My Apps',
-                'status' => $my_apps_active ? __( 'active, apps registered via my_apps_plugins' ) : __( 'plugin not active' ),
+                'status' => $my_apps_active ? __( 'active, apps registered via my_apps_plugins', 'wp-app' ) : __( 'plugin not active', 'wp-app' ),
             ],
             [
                 'label'  => 'OpenStation',
@@ -1414,7 +1423,7 @@ class Settings {
 
         if ( '' === $slug ) {
             return [
-                'name'    => __( 'This app' ),
+                'name'    => __( 'This app', 'wp-app' ),
                 'version' => '',
                 'slug'    => '',
                 'file'    => '',
@@ -1461,7 +1470,7 @@ class Settings {
      * @return string Plugin label.
      */
     private static function format_plugin_label( $metadata ) {
-        $name = isset( $metadata['name'] ) && '' !== (string) $metadata['name'] ? (string) $metadata['name'] : __( 'This app' );
+        $name = isset( $metadata['name'] ) && '' !== (string) $metadata['name'] ? (string) $metadata['name'] : __( 'This app', 'wp-app' );
 
         if ( empty( $metadata['version'] ) ) {
             return $name;
@@ -1633,6 +1642,7 @@ class Settings {
         $hidden = empty( $app_settings['show_icon'] );
 
         if ( class_exists( __NAMESPACE__ . '\Masterbar' ) && method_exists( __NAMESPACE__ . '\Masterbar', 'get_app_link_icon_html_for_app' ) ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon builder escapes URLs, text, classes, and attributes.
             echo Masterbar::get_app_link_icon_html_for_app( $app_path, $metadata, $title, $hidden );
             return;
         }
@@ -1696,32 +1706,32 @@ class Settings {
         if ( ! $masterbar ) {
             return [
                 'state'   => 'not_wpapp',
-                'label'   => __( 'Not shown in the masterbar.' ),
-                'message' => __( 'No WpApp masterbar instance is registered for' ),
+                'label'   => __( 'Not shown in the masterbar.', 'wp-app' ),
+                'message' => __( 'No WpApp masterbar instance is registered for', 'wp-app' ),
             ];
         }
 
         if ( method_exists( $masterbar, 'is_admin_bar_app_link_enabled' ) && ! $masterbar->is_admin_bar_app_link_enabled() ) {
             return [
                 'state'   => 'disabled',
-                'label'   => __( 'Not shown in the masterbar.' ),
-                'message' => __( 'This app disabled its automatic masterbar link, so there is no masterbar entry to customize for' ),
+                'label'   => __( 'Not shown in the masterbar.', 'wp-app' ),
+                'message' => __( 'This app disabled its automatic masterbar link, so there is no masterbar entry to customize for', 'wp-app' ),
             ];
         }
 
         if ( class_exists( __NAMESPACE__ . '\Registry' ) && ! Registry::can_user_access_app( $app_path ) ) {
             return [
                 'state'   => 'access',
-                'label'   => __( 'Hidden for you.' ),
-                'message' => __( 'The current user does not have access to' ),
+                'label'   => __( 'Hidden for you.', 'wp-app' ),
+                'message' => __( 'The current user does not have access to', 'wp-app' ),
             ];
         }
 
         if ( ! self::app_settings_have_visible_preview_content( $app_settings, $metadata ) ) {
             return [
                 'state'   => 'empty',
-                'label'   => __( 'Not shown in the masterbar.' ),
-                'message' => __( 'Icon and text are both disabled for' ),
+                'label'   => __( 'Not shown in the masterbar.', 'wp-app' ),
+                'message' => __( 'Icon and text are both disabled for', 'wp-app' ),
             ];
         }
 
@@ -1729,15 +1739,15 @@ class Settings {
             if ( self::should_show_inactive_apps_in_overflow() ) {
                 return [
                     'state'   => 'overflow',
-                    'label'   => __( 'Shown in the overflow menu.' ),
-                    'message' => __( 'Inactive app pages collect this app under the Apps overflow menu for' ),
+                    'label'   => __( 'Shown in the overflow menu.', 'wp-app' ),
+                    'message' => __( 'Inactive app pages collect this app under the Apps overflow menu for', 'wp-app' ),
                 ];
             }
 
             return [
                 'state'   => 'active_only',
-                'label'   => __( 'Shown only on its app pages.' ),
-                'message' => __( 'The global setting hides inactive app links unless Always show this menu entry is enabled for' ),
+                'label'   => __( 'Shown only on its app pages.', 'wp-app' ),
+                'message' => __( 'The global setting hides inactive app links unless Always show this menu entry is enabled for', 'wp-app' ),
             ];
         }
 
