@@ -140,7 +140,14 @@ public function activate() {
 }
 ```
 
-You can also manually flush by visiting any page with `?wp_app_flush=1` as an administrator.
+Administrators can also flush through a nonce-protected URL:
+
+```php
+$flush_url = wp_nonce_url( add_query_arg( 'wp_app_flush', '1', home_url( '/' ) ), 'wp_app_flush' );
+```
+
+A bare `?wp_app_flush=1` URL is rejected. The nonce prevents another site from
+triggering rewrite flushes through an administrator's browser.
 
 > **⚠️ Set up WpApp at `plugins_loaded`, not `init`.** If you call `$app->route()` and `$app->init()` from inside an `add_action('init', ...)` callback, the rewrite-rule registration callback can land too late in the same `init` firing and silently never persist. Symptom: pretty URLs 404 even though `WpApp\Registry::get_apps()` shows your app is registered.
 
