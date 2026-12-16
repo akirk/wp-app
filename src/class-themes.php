@@ -23,7 +23,7 @@ class Themes {
 		$this->default_template_directory = rtrim( $template_directory, '/\\' );
 		$this->masterbar                  = $masterbar;
 
-		$this->register( 'default', __( 'Default' ), $this->default_template_directory );
+		$this->register( 'default', __( 'Default', 'wp-app' ), $this->default_template_directory );
 	}
 
 	/**
@@ -127,7 +127,7 @@ class Themes {
 		}
 
 		$parent_id = 'wp-app-theme-' . $this->get_hook_suffix();
-		$this->masterbar->add_menu_item( $parent_id, __( 'Themes' ) );
+		$this->masterbar->add_menu_item( $parent_id, __( 'Themes', 'wp-app' ) );
 
 		foreach ( $this->themes as $slug => $theme ) {
 			$selected = $this->selection_loaded ? $this->selected_theme : get_user_option( $this->get_user_option_name(), get_current_user_id() );

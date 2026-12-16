@@ -45,6 +45,7 @@
         "test": "phpunit",
         "test:autoload": "php -d opcache.enable=1 -d opcache.enable_cli=1 -r 'require \"vendor/autoload.php\"; require \"vendor/autoload.php\"; echo \"autoload ok\\n\";'",
         "phpcs": "phpcs",
+        "phpcs:library": "phpcs --standard=phpcs-library.xml.dist",
         "phpcbf": "phpcbf"
     },
     "config": {

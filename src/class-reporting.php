@@ -222,18 +222,18 @@ class Reporting {
     /** Separate from navigation settings, whose form is saved asynchronously. */
     public static function save() {
         if ( ! self::allowed() ) {
-            wp_die( esc_html__( 'Reporting has been disabled by this site.' ), '', [ 'response' => 403 ] );
+            wp_die( esc_html__( 'Reporting has been disabled by this site.', 'wp-app' ), '', [ 'response' => 403 ] );
         }
         if ( ! current_user_can( 'manage_options' ) ) {
-            wp_die( esc_html__( 'You cannot change reporting settings.' ), '', [ 'response' => 403 ] );
+            wp_die( esc_html__( 'You cannot change reporting settings.', 'wp-app' ), '', [ 'response' => 403 ] );
         }
         check_admin_referer( 'wp_app_reporting' );
-        if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
-            wp_die( esc_html__( 'A POST request is required.' ), '', [ 'response' => 405 ] );
+        if ( 'POST' !== sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) {
+            wp_die( esc_html__( 'A POST request is required.', 'wp-app' ), '', [ 'response' => 405 ] );
         }
         $lock = self::lock();
         if ( false === $lock ) {
-            wp_die( esc_html__( 'A report is being sent. Please try again shortly.' ), '', [ 'response' => 409 ] );
+            wp_die( esc_html__( 'A report is being sent. Please try again shortly.', 'wp-app' ), '', [ 'response' => 409 ] );
         }
         try {
             $state  = get_option( self::OPTION, [] );
@@ -244,7 +244,7 @@ class Reporting {
                 $state['enabled']        = true;
                 $state['delete_pending'] = false;
                 $state['contributions']  = [];
-                $selected                = isset( $_POST['contributions'] ) && is_array( $_POST['contributions'] ) ? wp_unslash( $_POST['contributions'] ) : [];
+                $selected                = isset( $_POST['contributions'] ) && is_array( $_POST['contributions'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['contributions'] ) ) : [];
                 foreach ( self::providers() as $id => $provider ) {
                     if ( isset( $selected[ $id ] ) && $selected[ $id ] === $provider['version'] ) {
                         $state['contributions'][ $id ] = $provider['version'];
@@ -284,56 +284,56 @@ class Reporting {
         $apps  = self::apps();
         ?>
         <details class="wp-app-settings-section wp-app-reporting-section">
-            <summary><h2><?php echo esc_html__( 'Help show that people use WP Apps' ); ?></h2></summary>
+            <summary><h2><?php echo esc_html__( 'Help show that people use WP Apps', 'wp-app' ); ?></h2></summary>
             <p>
                 <?php
                 printf(
                     /* translators: %s: link to the WP Apps website. */
-                    esc_html__( 'Help others discover WP Apps on %s. Share app usage privately, with an optional public profile and links.' ),
+                    esc_html__( 'Help others discover WP Apps on %s. Share app usage privately, with an optional public profile and links.', 'wp-app' ),
                     '<a href="' . esc_url( 'https://wpapps.kirk.at/' ) . '">wpapps.kirk.at</a>'
                 );
                 ?>
             </p>
             <?php if ( ! empty( $state['delete_pending'] ) ) : ?>
-                <p role="status"><?php echo esc_html__( 'Reporting is off. Removal is pending; it will be retried automatically.' ); ?></p>
+                <p role="status"><?php echo esc_html__( 'Reporting is off. Removal is pending; it will be retried automatically.', 'wp-app' ); ?></p>
             <?php elseif ( ! empty( $state['failed'] ) ) : ?>
-                <p role="status"><?php echo esc_html__( 'The last request failed. Your saved choices will be retried automatically.' ); ?></p>
+                <p role="status"><?php echo esc_html__( 'The last request failed. Your saved choices will be retried automatically.', 'wp-app' ); ?></p>
             <?php elseif ( ! empty( $state['last_success'] ) && ! empty( $state['enabled'] ) ) : ?>
-                <p><?php echo esc_html( sprintf( /* translators: %s: date and time. */ __( 'Last successful report: %s' ), wp_date( 'Y-m-d H:i', $state['last_success'] ) ) ); ?></p>
+                <p><?php echo esc_html( sprintf( /* translators: %s: date and time. */ __( 'Last successful report: %s', 'wp-app' ), wp_date( 'Y-m-d H:i', $state['last_success'] ) ) ); ?></p>
             <?php elseif ( ! empty( $state['last_success'] ) ) : ?>
-                <p><?php echo esc_html( sprintf( /* translators: %s: date and time. */ __( 'Report removed: %s' ), wp_date( 'Y-m-d H:i', $state['last_success'] ) ) ); ?></p>
+                <p><?php echo esc_html( sprintf( /* translators: %s: date and time. */ __( 'Report removed: %s', 'wp-app' ), wp_date( 'Y-m-d H:i', $state['last_success'] ) ) ); ?></p>
             <?php endif; ?>
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-wp-app-reporting-form>
                 <input type="hidden" name="action" value="wp_app_reporting">
                 <input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'wp_app_reporting' ) ); ?>">
-                <p><label><input type="checkbox" name="enabled" value="1" <?php checked( ! empty( $state['enabled'] ) ); ?>> <?php echo esc_html__( 'Include this installation in community counts' ); ?></label></p>
+                <p><label><input type="checkbox" name="enabled" value="1" <?php checked( ! empty( $state['enabled'] ) ); ?>> <?php echo esc_html__( 'Include this installation in community counts', 'wp-app' ); ?></label></p>
                 <details class="wp-app-reporting-info">
-                    <summary><?php echo esc_html( sprintf( /* translators: %d: number of apps. */ __( 'Apps and privacy (%d)' ), count( $apps ) ) ); ?></summary>
+                    <summary><?php echo esc_html( sprintf( /* translators: %d: number of apps. */ __( 'Apps and privacy (%d)', 'wp-app' ), count( $apps ) ) ); ?></summary>
                     <ul class="wp-app-reporting-apps">
                         <?php foreach ( $apps as $app_id ) : ?>
                             <li><?php echo esc_html( $app_id ); ?></li>
                         <?php endforeach; ?>
                     </ul>
-                    <p class="description"><?php echo esc_html__( 'A random installation ID is also sent to update this report without counting it twice.' ); ?></p>
-                    <p><?php echo esc_html__( 'Reports are sent weekly and expire after 90 days without updates. Private reports contain app identifiers and a random installation ID, without your site address or account details. The receiving server can see your connection’s IP address.' ); ?></p>
-                    <p><?php echo esc_html__( 'Saving updates your report immediately. Turning sharing off requests removal; failed requests retry hourly while WP Apps runs. Later changes can take up to a week to reach the catalog.' ); ?></p>
+                    <p class="description"><?php echo esc_html__( 'A random installation ID is also sent to update this report without counting it twice.', 'wp-app' ); ?></p>
+                    <p><?php echo esc_html__( 'Reports are sent weekly and expire after 90 days without updates. Private reports contain app identifiers and a random installation ID, without your site address or account details. The receiving server can see your connection’s IP address.', 'wp-app' ); ?></p>
+                    <p><?php echo esc_html__( 'Saving updates your report immediately. Turning sharing off requests removal; failed requests retry hourly while WP Apps runs. Later changes can take up to a week to reach the catalog.', 'wp-app' ); ?></p>
                 </details>
                 <?php ReportingProfile::render_settings( $state ); ?>
                 <?php $providers = self::providers(); ?>
                 <?php foreach ( $providers as $id => $provider ) : ?>
                     <p><label><input type="checkbox" name="contributions[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( $provider['version'] ); ?>" <?php checked( ( $state['contributions'][ $id ] ?? null ) === $provider['version'] ); ?>> <?php echo esc_html( $provider['label'] ); ?></label></p>
-                    <details class="wp-app-reporting-info"><summary><?php echo esc_html__( 'Preview public links offered by this app' ); ?></summary>
+                    <details class="wp-app-reporting-info"><summary><?php echo esc_html__( 'Preview public links offered by this app', 'wp-app' ); ?></summary>
                         <p><?php echo esc_html( $provider['description'] ); ?></p>
                         <?php
                         try {
                             $links = self::links( $provider, true );
                         } catch ( \Throwable $error ) {
                             $links = [];
-                            echo '<p>' . esc_html__( 'This app could not prepare its contribution. Please try again later.' ) . '</p>';
+                            echo '<p>' . esc_html__( 'This app could not prepare its contribution. Please try again later.', 'wp-app' ) . '</p>';
                         }
                         ?>
                         <?php if ( ! $links ) : ?>
-                            <p><?php echo esc_html__( 'No public links are currently available.' ); ?></p>
+                            <p><?php echo esc_html__( 'No public links are currently available.', 'wp-app' ); ?></p>
                         <?php else : ?>
                             <ul class="wp-app-reporting-preview">
                                 <?php foreach ( $links as $link ) : ?>
@@ -343,7 +343,7 @@ class Reporting {
                                             <br><span>
                                             <?php
                                             /* translators: %s: number of shared items. */
-                                            printf( esc_html( _n( '%s shared item', '%s shared items', $link['item_count'] ) ), esc_html( number_format_i18n( $link['item_count'] ) ) );
+                                            printf( esc_html( _n( '%s shared item', '%s shared items', $link['item_count'], 'wp-app' ) ), esc_html( number_format_i18n( $link['item_count'] ) ) );
                                             ?>
                                             </span>
                                         <?php endif; ?>
@@ -353,8 +353,8 @@ class Reporting {
                         <?php endif; ?>
                     </details>
                 <?php endforeach; ?>
-                <p class="description"><?php echo esc_html__( 'Public profiles and links require app reporting and are reviewed. Listing is not guaranteed.' ); ?></p>
-                <?php submit_button( __( 'Save sharing choices' ), 'secondary', 'submit', true ); ?>
+                <p class="description"><?php echo esc_html__( 'Public profiles and links require app reporting and are reviewed. Listing is not guaranteed.', 'wp-app' ); ?></p>
+                <?php submit_button( __( 'Save sharing choices', 'wp-app' ), 'secondary', 'submit', true ); ?>
             </form>
         </details>
         <?php

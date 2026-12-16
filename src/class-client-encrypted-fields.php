@@ -318,7 +318,7 @@ class ClientEncryptedFields {
 	 */
 	private function load_manifest( $path ) {
 		if ( ! is_readable( $path ) ) {
-			throw new \InvalidArgumentException( 'Encrypted fields manifest is not readable: ' . $path );
+			throw new \InvalidArgumentException( 'Encrypted fields manifest is not readable: ' . esc_html( $path ) );
 		}
 
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Manifest is a local plugin file, not a remote URL.
@@ -492,7 +492,8 @@ class ClientEncryptedFields {
 			return $body;
 		}
 
-		return isset( $_POST['payload'] ) ? json_decode( wp_unslash( $_POST['payload'] ), true ) : [];
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Every AJAX entry point verifies the nonce before parsing; JSON fields are validated by their callers and must retain ciphertext bytes.
+		return isset( $_POST['payload'] ) && is_string( $_POST['payload'] ) ? json_decode( wp_unslash( $_POST['payload'] ), true ) : [];
 	}
 
 	/**
@@ -508,11 +509,15 @@ class ClientEncryptedFields {
 			return sanitize_key( $body[ $key ] );
 		}
 
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- AJAX entry points call check_ajax_request() before reading request values.
 		if ( isset( $_POST[ $key ] ) && is_scalar( $_POST[ $key ] ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified by the AJAX entry point.
 			return sanitize_key( wp_unslash( $_POST[ $key ] ) );
 		}
 
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- AJAX entry points call check_ajax_request() before reading request values.
 		if ( isset( $_GET[ $key ] ) && is_scalar( $_GET[ $key ] ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified by the AJAX entry point.
 			return sanitize_key( wp_unslash( $_GET[ $key ] ) );
 		}
 

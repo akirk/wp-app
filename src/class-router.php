@@ -56,6 +56,7 @@ class Router {
             return;
         }
 
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Preserve the URL for parsing and exact route matching; it is never output. WordPress may not be bootstrapped.
         $request_uri = function_exists( 'wp_unslash' ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : $_SERVER['REQUEST_URI'];
         $path        = wp_parse_url( $request_uri, PHP_URL_PATH );
         if ( ! is_string( $path ) ) {
@@ -593,6 +594,7 @@ class Router {
                 return;
             }
 
+            // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- wp_login_url() supports authentication providers on another host through WordPress' login_url filter.
             wp_redirect( $this->get_login_url( $request_path ) );
             exit;
         }

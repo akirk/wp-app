@@ -267,6 +267,7 @@ class Masterbar {
 
         // Render our custom masterbar
         $this->custom_masterbar_rendered = true;
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML builder escapes every dynamic attribute and label.
         echo $this->render_custom_masterbar();
     }
 
@@ -312,7 +313,7 @@ class Masterbar {
         }
 
         if ( function_exists( 'current_user_can' ) && ! current_user_can( 'manage_options' ) ) {
-            self::send_json_error( [ 'message' => __( 'Sorry, you are not allowed to refresh the WP Apps admin bar.' ) ], 403 );
+            self::send_json_error( [ 'message' => __( 'Sorry, you are not allowed to refresh the WP Apps admin bar.', 'wp-app' ) ], 403 );
             return;
         }
 
@@ -544,10 +545,10 @@ class Masterbar {
         $wp_admin_bar->add_node(
             [
                 'id'    => 'wp-app-admin-overflow',
-                'title' => '<span class="ab-icon"></span><span class="screen-reader-text">' . esc_html__( 'Apps' ) . '</span>',
+                'title' => '<span class="ab-icon"></span><span class="screen-reader-text">' . esc_html__( 'Apps', 'wp-app' ) . '</span>',
                 'meta'  => [
                     'class' => 'wp-app-admin-overflow' . ( $is_sticky ? ' wp-app-admin-overflow-sticky' : '' ),
-                    'title' => __( 'Apps' ),
+                    'title' => __( 'Apps', 'wp-app' ),
                 ],
             ]
         );
@@ -614,6 +615,7 @@ class Masterbar {
         self::$admin_bar_standalone_link_styles_output = true;
 
         echo '<style id="wp-app-admin-bar-standalone-link-styles">';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Framework-owned CSS/JavaScript is emitted as code, not HTML text; dynamic CSS values are sanitized by the builder.
         echo self::get_admin_bar_standalone_link_styles();
         echo '</style>';
     }
@@ -633,6 +635,7 @@ class Masterbar {
         self::$admin_bar_app_link_styles_output = true;
 
         echo '<style id="wp-app-admin-bar-app-link-styles">';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Framework-owned CSS/JavaScript is emitted as code, not HTML text; dynamic CSS values are sanitized by the builder.
         echo self::get_app_link_styles( '#wpadminbar' );
         echo '</style>';
     }
@@ -834,15 +837,15 @@ class Masterbar {
                                 <span class="wp-app-user-name"><?php echo esc_html( $current_user->display_name ); ?></span>
                             </a>
                             <div class="wp-app-user-menu">
-                                <a href="<?php echo esc_url( admin_url( 'profile.php' ) ); ?>"><?php _e( 'Edit Profile' ); ?></a>
-                                <a href="<?php echo esc_url( admin_url() ); ?>"><?php _e( 'Dashboard' ); ?></a>
+                                <a href="<?php echo esc_url( admin_url( 'profile.php' ) ); ?>"><?php esc_html_e( 'Edit Profile', 'default' ); ?></a>
+                                <a href="<?php echo esc_url( admin_url() ); ?>"><?php esc_html_e( 'Dashboard', 'default' ); ?></a>
                                 <?php $this->render_user_menu_items(); ?>
-                                <a href="<?php echo esc_url( wp_logout_url() ); ?>"><?php _e( 'Log Out' ); ?></a>
+                                <a href="<?php echo esc_url( wp_logout_url() ); ?>"><?php esc_html_e( 'Log Out', 'default' ); ?></a>
                             </div>
                         </div>
                     <?php else : ?>
                         <div class="wp-app-masterbar-login">
-                            <a href="<?php echo esc_url( wp_login_url() ); ?>"><?php _e( 'Log In' ); ?></a>
+                            <a href="<?php echo esc_url( wp_login_url() ); ?>"><?php esc_html_e( 'Log In', 'default' ); ?></a>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -880,8 +883,10 @@ class Masterbar {
 
             echo '<div class="wp-app-masterbar-item">';
             if ( ! empty( $item['href'] ) ) {
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Class and target fragments are escaped with esc_attr() immediately above.
                 echo '<a href="' . esc_url( $item['href'] ) . '"' . $class . $target . '>' . esc_html( $item['title'] ) . '</a>';
             } else {
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Class and target fragments are escaped with esc_attr() immediately above.
                 echo '<span' . $class . '>' . esc_html( $item['title'] ) . '</span>';
             }
             echo '</div>';
@@ -897,8 +902,10 @@ class Masterbar {
             $target = ! empty( $item['target'] ) ? ' target="' . esc_attr( $item['target'] ) . '"' : '';
 
             if ( ! empty( $item['href'] ) ) {
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Class and target fragments are escaped with esc_attr() immediately above.
                 echo '<a href="' . esc_url( $item['href'] ) . '"' . $class . $target . '>' . esc_html( $item['title'] ) . '</a>';
             } else {
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Class and target fragments are escaped with esc_attr() immediately above.
                 echo '<span' . $class . '>' . esc_html( $item['title'] ) . '</span>';
             }
         }
@@ -924,6 +931,7 @@ class Masterbar {
      */
     public static function output_styles() {
         echo '<style id="wp-app-masterbar-styles">';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Framework-owned CSS/JavaScript is emitted as code, not HTML text; dynamic CSS values are sanitized by the builder.
         echo self::get_default_styles();
 
         // Allow other plugins/themes to add masterbar styles
@@ -937,6 +945,7 @@ class Masterbar {
      */
     public static function output_scripts() {
         echo '<script id="wp-app-masterbar-scripts">';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Framework-owned CSS/JavaScript is emitted as code, not HTML text; dynamic CSS values are sanitized by the builder.
         echo self::get_default_scripts();
 
         // Allow other plugins/themes to add masterbar scripts
@@ -1320,6 +1329,7 @@ class Masterbar {
         }
 
         $this->custom_masterbar_rendered = true;
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML builder escapes every dynamic attribute and label.
         echo $this->render();
     }
 
@@ -1530,7 +1540,7 @@ class Masterbar {
         return [
             'id'     => 'wp-app-admin-overflow-settings',
             'parent' => $parent,
-            'title'  => __( 'WP Apps Settings' ),
+            'title'  => __( 'WP Apps Settings', 'wp-app' ),
             'href'   => function_exists( 'admin_url' ) ? admin_url( 'options-general.php?page=wp-apps' ) : home_url( '/wp-admin/options-general.php?page=wp-apps' ),
             'meta'   => [
                 'class' => 'wp-app-admin-overflow-settings',
@@ -1948,6 +1958,7 @@ class Masterbar {
      * Echo the rendered masterbar
      */
     public function echo_render() {
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML builder escapes every dynamic attribute and label.
         echo $this->render();
     }
 

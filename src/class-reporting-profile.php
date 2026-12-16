@@ -49,15 +49,15 @@ class ReportingProfile {
         }
         $parts = explode( '.', $snapshot, 2 );
         if ( count( $parts ) !== 2 || ! hash_equals( hash_hmac( 'sha256', $parts[0], wp_salt( 'auth' ) ), $parts[1] ) ) {
-            return new \WP_Error( 'profile_preview', __( 'Please reload these settings and review your profile again.' ) );
+            return new \WP_Error( 'profile_preview', __( 'Please reload these settings and review your profile again.', 'wp-app' ) );
         }
         // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Decode only after verifying the preview signature.
         $data = json_decode( base64_decode( $parts[0], true ), true );
         if ( ! is_array( $data ) || $user_id !== ( $data['user'] ?? null ) || time() > ( $data['expires'] ?? 0 ) || empty( $data['profile']['name'] ) ) {
-            return new \WP_Error( 'profile_preview', __( 'Please reload these settings and review your profile again.' ) );
+            return new \WP_Error( 'profile_preview', __( 'Please reload these settings and review your profile again.', 'wp-app' ) );
         }
         if ( ! isset( $state['profiles'][ $user_id ] ) && count( $state['profiles'] ?? [] ) >= 20 ) {
-            return new \WP_Error( 'profile_limit', __( 'This installation already shares 20 profiles.' ) );
+            return new \WP_Error( 'profile_limit', __( 'This installation already shares 20 profiles.', 'wp-app' ) );
         }
         $state['profiles'][ $user_id ] = [
             'id'         => $state['profiles'][ $user_id ]['id'] ?? wp_generate_uuid4(),
@@ -110,16 +110,16 @@ class ReportingProfile {
                     <strong data-profile-name <?php echo ! empty( $saved['site_url'] ) ? 'hidden' : ''; ?>><?php echo esc_html( $profile['name'] ); ?></strong>
                     <a data-profile-link href="<?php echo esc_url( $site ); ?>" <?php echo empty( $saved['site_url'] ) ? 'hidden' : ''; ?>><?php echo esc_html( $profile['name'] ); ?></a>
                     <p data-profile-site <?php echo empty( $saved['site_url'] ) ? 'hidden' : ''; ?>><?php echo esc_html( $site ); ?></p>
-                    <p data-profile-no-site <?php echo empty( $saved['site_url'] ) ? '' : 'hidden'; ?>><?php echo esc_html__( 'No site link.' ); ?></p>
-                    <p><label><input type="checkbox" name="profile_enabled" value="1" data-profile-enabled <?php checked( ! empty( $saved ) ); ?>> <?php echo esc_html__( 'Allow wpapps.kirk.at to show my profile' ); ?></label></p>
+                    <p data-profile-no-site <?php echo empty( $saved['site_url'] ) ? '' : 'hidden'; ?>><?php echo esc_html__( 'No site link.', 'wp-app' ); ?></p>
+                    <p><label><input type="checkbox" name="profile_enabled" value="1" data-profile-enabled <?php checked( ! empty( $saved ) ); ?>> <?php echo esc_html__( 'Allow wpapps.kirk.at to show my profile', 'wp-app' ); ?></label></p>
                     <fieldset data-profile-fields <?php disabled( empty( $saved ) ); ?>>
-                        <label><input type="checkbox" name="profile_link" value="1" data-profile-link-choice <?php checked( ! empty( $saved['site_url'] ) ); ?>> <?php echo esc_html__( 'Link my profile to this site' ); ?></label>
+                        <label><input type="checkbox" name="profile_link" value="1" data-profile-link-choice <?php checked( ! empty( $saved['site_url'] ) ); ?>> <?php echo esc_html__( 'Link my profile to this site', 'wp-app' ); ?></label>
                     </fieldset>
                     <details class="wp-app-reporting-info">
-                        <summary><?php echo esc_html__( 'Profile sharing details' ); ?></summary>
-                        <p><?php echo esc_html__( 'This preview shows the display name and avatar that will be submitted if selected. The site link is optional. Your avatar may be hosted by Gravatar.' ); ?></p>
+                        <summary><?php echo esc_html__( 'Profile sharing details', 'wp-app' ); ?></summary>
+                        <p><?php echo esc_html__( 'This preview shows the display name and avatar that will be submitted if selected. The site link is optional. Your avatar may be hosted by Gravatar.', 'wp-app' ); ?></p>
                         <p class="wp-app-profile-address"><?php echo esc_html( $profile['avatar_url'] ); ?></p>
-                        <p><?php echo esc_html__( 'Other administrators can opt in for themselves. Turning off app reporting withdraws all profiles shared by this installation. Profiles may be hidden or removed from the catalog.' ); ?></p>
+                        <p><?php echo esc_html__( 'Other administrators can opt in for themselves. Turning off app reporting withdraws all profiles shared by this installation. Profiles may be hidden or removed from the catalog.', 'wp-app' ); ?></p>
                     </details>
                 </div>
             </div>

@@ -17,6 +17,21 @@ if ( ! defined( 'WP_APP_VERSION' ) ) {
     define( 'WP_APP_VERSION', '2.6.0' );
 }
 
+if ( ! function_exists( 'wp_app_load_textdomain' ) ) {
+    /** Register the selected framework package's own translation catalog. */
+    function wp_app_load_textdomain() {
+        if ( function_exists( 'load_plugin_textdomain' ) ) {
+            load_plugin_textdomain( 'wp-app', false, dirname( plugin_basename( __DIR__ ) ) . '/languages' );
+        }
+    }
+
+    if ( function_exists( 'did_action' ) && did_action( 'init' ) ) {
+        wp_app_load_textdomain();
+    } elseif ( function_exists( 'add_action' ) ) {
+        add_action( 'init', 'wp_app_load_textdomain', 0 );
+    }
+}
+
 if ( ! function_exists( 'wp_app_is_app_request' ) ) {
     /**
      * Determine whether the current request is being handled by WpApp.
@@ -284,6 +299,7 @@ if ( ! function_exists( 'wp_app_is_app_url_request' ) ) {
             return false;
         }
 
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Preserve the URL for parsing and exact route matching; it is never output. WordPress may not be bootstrapped.
         $request_uri = function_exists( 'wp_unslash' ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : $_SERVER['REQUEST_URI'];
         $path        = wp_parse_url( $request_uri, PHP_URL_PATH );
         if ( ! is_string( $path ) ) {
@@ -778,6 +794,7 @@ if ( ! function_exists( 'wp_app_add_inline_style' ) ) {
             wp_app_get_scoped_hook_name( 'wp_app_head_styles', $scope ),
             function () use ( $handle, $css ) {
 				echo '<style id="' . esc_attr( $handle ) . '-inline-css">' . "\n";
+				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted CSS supplied by the calling plugin, equivalent to wp_add_inline_style().
 				echo $css . "\n";
 				echo '</style>' . "\n";
 			}
@@ -800,6 +817,7 @@ if ( ! function_exists( 'wp_app_add_inline_script' ) ) {
             $hook,
             function () use ( $handle, $js ) {
 				echo '<script id="' . esc_attr( $handle ) . '-inline-js">' . "\n";
+				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted JavaScript supplied by the calling plugin, equivalent to wp_add_inline_script().
 				echo $js . "\n";
 				echo '</script>' . "\n";
 			}
@@ -1164,11 +1182,13 @@ if ( ! function_exists( 'wp_app_output_admin_color_scheme' ) ) {
         }
 
         echo '<style id="wp-app-admin-color-scheme">' . "\n";
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS generator sanitizes each color before interpolation.
         echo wp_app_get_admin_color_scheme_css();
 
         $should_output_default_styles = function_exists( 'apply_filters' ) ? apply_filters( 'wp_app_output_default_color_styles', true ) : true;
 
         if ( $should_output_default_styles ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static framework CSS, not HTML text.
             echo wp_app_get_default_color_styles();
         }
 
