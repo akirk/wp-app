@@ -114,14 +114,14 @@ jobs:
             echo 'The catalog test failed to detect a wrong framework domain.'
             exit 1
           fi
-          rg -F 'The framework settings page must use its own catalog.' /tmp/translation-regression.log
+          grep -F 'The framework settings page must use its own catalog.' /tmp/translation-regression.log
           cp "$settings_copy" src/class-settings.php
           sed -i "/check_admin_referer( 'wp_app_flush' );/d" src/class-wpapp.php
           if wp --path=/tmp/wordpress eval-file "$GITHUB_WORKSPACE/tests/integration/manual-flush.php" > /tmp/nonce-regression.log 2>&1; then
             echo 'The flush test failed to detect missing nonce verification.'
             exit 1
           fi
-          rg -F 'Unexpected manual flush result for invalid' /tmp/nonce-regression.log
+          grep -F 'Unexpected manual flush result for invalid' /tmp/nonce-regression.log
       - name: Exercise grouped doctor findings
         env:
           WPAPPS_ISOLATED_TESTS: '1'

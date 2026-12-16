@@ -27,6 +27,8 @@ wp i18n make-pot . languages/wp-app.pot --domain=wp-app --exclude=vendor,tests -
 Run `composer phpcs:library` to check translations and security independently
 of the consuming plugin's slug. A consumer's Plugin Check can still flag the
 library's `wp_app_` prefix or its `wp-app` text domain as different from that
-plugin's identity. Those findings require library-aware review; changing the
+plugin's identity. Plugin Check’s PHP review rules exclude conventional `vendor/` directories;
+a custom Composer directory can expose these identity checks. Those findings
+require library-aware review; changing the
 framework identity to each consumer's slug would break shared loading. The
 separate library checks do not replace checking the consumer's built package.
