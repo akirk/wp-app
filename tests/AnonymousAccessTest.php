@@ -34,6 +34,8 @@ function status_header( $code ) {
 class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
     protected function setUp(): void {
         Registry::reset();
+        unset( $GLOBALS['__wp_app_test_filters']['wp_app_logged_out_intro'] );
+        unset( $GLOBALS['__wp_app_test_filters']['wp_app_logged_out_intro'] );
         $GLOBALS['__wp_app_test_options']            = [];
         $GLOBALS['__wp_app_test_login_url']          = 'https://example.org/wp-login.php';
         $GLOBALS['__wp_app_test_is_user_logged_in']  = false;
