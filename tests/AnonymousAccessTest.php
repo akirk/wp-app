@@ -308,6 +308,19 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
         $this->assertStringEndsWith( '<p>Notice</p>', $message );
     }
 
+    public function test_custom_login_intro_selects_only_the_requested_app() {
+        new WpApp( '', 'notes', [ 'app_url' => 'https://example.org/about-notes/' ] );
+        $books = new WpApp( '', 'books', [ 'app_url' => 'https://example.org/about-books/' ] );
+
+        $this->assertSame( $books->prepend_login_intro( '' ), apply_filters( 'wp_app_logged_out_intro', '', 'books' ) );
+        $this->assertSame( '', apply_filters( 'wp_app_logged_out_intro', '', 'unknown' ) );
+
+        $GLOBALS['__wp_app_test_options'][ Settings::OPTION ] = Settings::sanitize_settings( [ 'show_login_intro' => '0' ] );
+        $this->assertSame( '', apply_filters( 'wp_app_logged_out_intro', '', 'books' ) );
+        $GLOBALS['__wp_app_test_options'][ Settings::OPTION ] = Settings::sanitize_settings( [ 'anonymous_access' => '404' ] );
+        $this->assertSame( '', apply_filters( 'wp_app_logged_out_intro', '', 'books' ) );
+    }
+
     public function test_restricted_route_in_public_app_honors_policy() {
         $router = new Router( '', 'public-app' );
         $GLOBALS['__wp_app_test_options'][ Settings::OPTION ] = [ 'anonymous_access' => '404' ];

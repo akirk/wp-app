@@ -116,6 +116,7 @@ class WpApp {
         if ( '' !== $this->app_url ) {
             $this->router->enable_login_context( [ $this, 'render_login_landing' ] );
             add_action( 'login_form_login', [ $this, 'register_login_intro' ] );
+            add_filter( 'wp_app_logged_out_intro', [ $this, 'filter_logged_out_intro' ], 10, 2 );
         }
 
         // Custom app name
@@ -669,6 +670,24 @@ class WpApp {
             }
         );
         add_filter( 'login_message', [ $this, 'prepend_login_intro' ] );
+    }
+
+    /**
+     * Supply the existing app introduction to custom access pages.
+     *
+     * Apply wp_app_logged_out_intro before wp_app_head() so its scoped assets
+     * can be printed. The caller decides when its access page is shown.
+     *
+     * @param string $html     Existing introduction markup.
+     * @param string $app_path App URL path to describe.
+     * @return string Introduction markup, honoring the site visibility policy.
+     */
+    public function filter_logged_out_intro( $html, $app_path ) {
+        if ( $app_path !== $this->router->get_url_path() || ! Settings::get_settings()['show_login_intro'] || '404' === Settings::get_anonymous_access() ) {
+            return $html;
+        }
+        wp_app_enqueue_style( 'wp-app-login', wp_app_get_asset_url( 'wp-app-login.css' ), [], WP_APP_VERSION, $app_path );
+        return $this->prepend_login_intro( $html );
     }
 
     /** Keep WordPress notices between the introduction and the login form. */

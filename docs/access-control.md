@@ -449,3 +449,21 @@ The fixture creates test users, records and attachments in the isolated site.
 - [Routing](routing.md) - Per-route capabilities
 - [BaseApp Pattern](baseapp.md) - Organized access control setup
 - [Abilities](abilities.md) - Reusing the app capability in ability permission callbacks
+
+### App introductions on custom access pages
+
+Apps with their own password or access form can reuse the introduction shown on
+WordPress login pages. Apply the filter before `wp_app_head()` to enqueue its
+styles for the requested app, then print the returned markup in the page:
+
+```php
+$intro = apply_filters( 'wp_app_logged_out_intro', '', 'my-app' );
+// Render the page header, including wp_app_head(), here.
+echo $intro; // Trusted markup supplied by wp-app and site filters.
+```
+
+The app path selects which registered app to describe. The introduction uses its
+name, icon, plugin description and app URL. It respects the site's introduction
+setting and stays empty under the anonymous 404 policy. The hook changes only
+presentation; the app remains responsible for access checks and deciding when to
+show its access form.
