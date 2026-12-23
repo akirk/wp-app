@@ -35,7 +35,6 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
     protected function setUp(): void {
         Registry::reset();
         unset( $GLOBALS['__wp_app_test_filters']['wp_app_logged_out_intro'] );
-        unset( $GLOBALS['__wp_app_test_filters']['wp_app_logged_out_intro'] );
         $GLOBALS['__wp_app_test_options']            = [];
         $GLOBALS['__wp_app_test_login_url']          = 'https://example.org/wp-login.php';
         $GLOBALS['__wp_app_test_is_user_logged_in']  = false;
@@ -49,6 +48,7 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
 
     protected function tearDown(): void {
         Registry::reset();
+        unset( $GLOBALS['__wp_app_test_filters']['wp_app_logged_out_intro'] );
         unset( $GLOBALS['wp_query'], $GLOBALS['__wp_app_test_current_user_can'], $GLOBALS['__wp_app_test_login_url'] );
         $GLOBALS['__wp_app_test_options']           = [];
         $GLOBALS['__wp_app_test_is_user_logged_in'] = false;
