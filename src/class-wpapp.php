@@ -595,7 +595,7 @@ class WpApp {
     public function render_login_landing( $login_url ) {
         global $wp_query, $post;
 
-        $content  = '<div class="wp-app-landing-intro">' . $this->prepend_login_intro( '' ) . '</div>';
+        $content = '<div class="wp-app-landing-intro">' . $this->prepend_login_intro( '' ) . '</div>';
         ob_start();
         /**
          * Let apps add content to their public snippet page, using the theme's styles.
