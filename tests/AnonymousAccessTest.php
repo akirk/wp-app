@@ -34,7 +34,6 @@ function status_header( $code ) {
 class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
     protected function setUp(): void {
         Registry::reset();
-        unset( $GLOBALS['__wp_app_test_filters']['wp_app_logged_out_intro'] );
         $GLOBALS['__wp_app_test_options']            = [];
         $GLOBALS['__wp_app_test_login_url']          = 'https://example.org/wp-login.php';
         $GLOBALS['__wp_app_test_is_user_logged_in']  = false;
@@ -48,7 +47,6 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
 
     protected function tearDown(): void {
         Registry::reset();
-        unset( $GLOBALS['__wp_app_test_filters']['wp_app_logged_out_intro'] );
         unset( $GLOBALS['wp_query'], $GLOBALS['__wp_app_test_current_user_can'], $GLOBALS['__wp_app_test_login_url'] );
         $GLOBALS['__wp_app_test_options']           = [];
         $GLOBALS['__wp_app_test_is_user_logged_in'] = false;
@@ -308,19 +306,6 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
         $this->assertStringContainsString( 'href="https://example.org/about-books/"', $message );
         $this->assertStringNotContainsString( 'https://example.org/about-notes/', $message );
         $this->assertStringEndsWith( '<p>Notice</p>', $message );
-    }
-
-    public function test_custom_login_intro_selects_only_the_requested_app() {
-        new WpApp( '', 'notes', [ 'app_url' => 'https://example.org/about-notes/' ] );
-        $books = new WpApp( '', 'books', [ 'app_url' => 'https://example.org/about-books/' ] );
-
-        $this->assertSame( $books->prepend_login_intro( '' ), apply_filters( 'wp_app_logged_out_intro', '', 'books' ) );
-        $this->assertSame( '', apply_filters( 'wp_app_logged_out_intro', '', 'unknown' ) );
-
-        $GLOBALS['__wp_app_test_options'][ Settings::OPTION ] = Settings::sanitize_settings( [ 'show_login_intro' => '0' ] );
-        $this->assertSame( '', apply_filters( 'wp_app_logged_out_intro', '', 'books' ) );
-        $GLOBALS['__wp_app_test_options'][ Settings::OPTION ] = Settings::sanitize_settings( [ 'anonymous_access' => '404' ] );
-        $this->assertSame( '', apply_filters( 'wp_app_logged_out_intro', '', 'books' ) );
     }
 
     public function test_restricted_route_in_public_app_honors_policy() {

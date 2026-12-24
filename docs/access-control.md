@@ -450,20 +450,24 @@ The fixture creates test users, records and attachments in the isolated site.
 - [BaseApp Pattern](baseapp.md) - Organized access control setup
 - [Abilities](abilities.md) - Reusing the app capability in ability permission callbacks
 
-### App introductions on custom access pages
+### Add content to the app snippet page
 
-Apps with their own password or access form can reuse the introduction shown on
-WordPress login pages. Apply the filter before `wp_app_head()` to enqueue its
-styles for the requested app, then print the returned markup in the page:
+With “Show page with app snippet” enabled, wp-app renders the introduction and
+login link using the active WordPress theme. Between them it fires
+`wp_app_login_landing_content`, passing the app URL path. Apps can register an
+action to print additional content, such as a sharing password form:
 
 ```php
-$intro = apply_filters( 'wp_app_logged_out_intro', '', 'my-app' );
-// Render the page header, including wp_app_head(), here.
-echo $intro; // Trusted markup supplied by wp-app and site filters.
+add_action( 'wp_app_login_landing_content', function ( $app_path ) {
+    if ( 'my-app' !== $app_path ) {
+        return;
+    }
+    // Print the app's additional markup here, escaping dynamic values.
+} );
 ```
 
-The app path selects which registered app to describe. The introduction uses its
-name, icon, plugin description and app URL. It respects the site's introduction
-setting and stays empty under the anonymous 404 policy. The hook changes only
-presentation; the app remains responsible for access checks and deciding when to
-show its access form.
+Register the callback only when the feature is available. The framework owns the
+page and its presentation; injected markup inherits the theme's styles. The
+normal access setting still decides whether to render the snippet page, redirect
+to login, or return 404. Apps remain responsible for validating their forms and
+authorizing any access they grant.
