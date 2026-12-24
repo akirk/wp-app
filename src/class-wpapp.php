@@ -595,7 +595,15 @@ class WpApp {
     public function render_login_landing( $login_url ) {
         global $wp_query, $post;
 
-        $content  = '<div class="wp-app-landing-intro">' . $this->prepend_login_intro( '' ) . '</div>';
+        $content = '<div class="wp-app-landing-intro">' . $this->prepend_login_intro( '' ) . '</div>';
+        ob_start();
+        /**
+         * Let apps add content to their public snippet page, using the theme's styles.
+         *
+         * @param string $app_path URL path of the app being described.
+         */
+        do_action( 'wp_app_login_landing_content', $this->router->get_url_path() );
+        $content .= ob_get_clean();
         $content .= '<p><a href="' . esc_url( $login_url ) . '">' . esc_html__( 'Log in', 'wp-app' ) . '</a></p>';
         wp_enqueue_style( 'wp-app-login', wp_app_get_asset_url( 'wp-app-login.css' ), [ 'dashicons' ], WP_APP_VERSION );
 

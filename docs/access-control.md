@@ -449,3 +449,25 @@ The fixture creates test users, records and attachments in the isolated site.
 - [Routing](routing.md) - Per-route capabilities
 - [BaseApp Pattern](baseapp.md) - Organized access control setup
 - [Abilities](abilities.md) - Reusing the app capability in ability permission callbacks
+
+### Add content to the app snippet page
+
+With “Show page with app snippet” enabled, wp-app renders the introduction and
+login link using the active WordPress theme. Between them it fires
+`wp_app_login_landing_content`, passing the app URL path. Apps can register an
+action to print additional content, such as a sharing password form:
+
+```php
+add_action( 'wp_app_login_landing_content', function ( $app_path ) {
+    if ( 'my-app' !== $app_path ) {
+        return;
+    }
+    // Print the app's additional markup here, escaping dynamic values.
+} );
+```
+
+Register the callback only when the feature is available. The framework owns the
+page and its presentation; injected markup inherits the theme's styles. The
+normal access setting still decides whether to render the snippet page, redirect
+to login, or return 404. Apps remain responsible for validating their forms and
+authorizing any access they grant.
