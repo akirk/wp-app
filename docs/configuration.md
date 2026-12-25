@@ -45,7 +45,11 @@ WpApp automatically exposes the current user's WordPress admin color scheme as C
 
 Configure navigation in **Settings > WP Apps**: edit shared app names and icons, choose which apps appear in the launcher grid on desktop and mobile, and pin icons to the desktop top bar. Launcher visibility and desktop pinning are independent, with a separate order for each. See [Apps, Launcher, and Desktop Pins](masterbar.md#apps-launcher-and-desktop-pins).
 
-When more than one registered plugin bundles wp-app, **Settings > WP Apps** can select which plugin provides the shared framework. The selection takes effect on the next request. Automatic mode retains the default first-loaded behavior. If the selected plugin is deactivated, removed, or does not contain a switcher-capable wp-app copy, loading safely falls back to automatic mode.
+All apps share one wp-app runtime per request. Before the first plugin can use framework classes, automatic mode checks active site and network plugins and chooses a newer stable bundled release within the first copy’s major version. Equal versions keep the first-loaded copy. Prereleases and copies identified as development versions in Composer’s installed metadata are excluded from automatic upgrades; the first-loaded copy remains the fallback. This policy assumes backward compatibility within a major version; it does not resolve each plugin’s Composer requirements together.
+
+**Settings > WP Apps** can explicitly select which active plugin supplies the framework, including an older version or another major. The selection takes effect on the next request. If that plugin is inactive, missing, or has an incomplete or unsupported package layout, loading falls back to automatic selection. Discovery supports the standard `vendor/akirk/wp-app` location and relative `config.vendor-dir` paths in the plugin’s `composer.json`. The selected copy supplies its own Composer `autoload.files` list, so newly added runtime files are loaded before dependent plugins continue.
+
+The first wp-app copy loaded must support automatic selection. Older bootstraps that load their runtime immediately can still win before this protocol runs. Must-use plugins, packages outside the plugins directory, and arbitrary relocated Composer install paths are not discovered automatically. Updating only a later-loaded plugin does not change an earlier copy’s loading policy.
 
 ### Access Control
 
