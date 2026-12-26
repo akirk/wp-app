@@ -1,100 +1,152 @@
 <?php
 
 /**
- * Select which plugin's bundled copy of wp-app may load.
+ * Select one bundled runtime before a plugin can use framework declarations.
  *
- * Each current wp-app copy runs this file before any declarations. When an
- * active provider has been selected, copies in other plugin directories mark
- * their shared Composer files as loaded and immediately load the selected
- * copy before the current plugin can use framework classes.
+ * An explicit active provider wins. Otherwise use the newest stable release
+ * within the first copy's major version. Copies predating this protocol can
+ * still win if their Composer loader runs first.
  */
-
-$wp_app_package_files = [
-    'class-openstation.php',
-    'class-registry.php',
-    'class-settings.php',
-    'class-reporting.php',
-    'class-reporting-profile.php',
-    'class-pwa.php',
-    'class-router.php',
-    'class-masterbar.php',
-    'class-themes.php',
-    'class-wpapp.php',
-    'class-client-encrypted-fields.php',
-    'BaseStorage.php',
-    'abstract-baseapp.php',
-    'functions.php',
-    'rest/class-access.php',
-];
-
-$wp_app_selected_provider  = '';
-$wp_app_selected_directory = '';
-$wp_app_current_provider   = '';
-$wp_app_provider_ready     = false;
-
-if ( function_exists( 'get_option' ) ) {
-    $wp_app_settings = get_option( 'wp_app_masterbar_settings', [] );
-
-    if ( is_array( $wp_app_settings ) && isset( $wp_app_settings['provider'] ) && is_string( $wp_app_settings['provider'] ) ) {
-        $wp_app_candidate = str_replace( '\\', '/', trim( $wp_app_settings['provider'] ) );
-
-        if ( false === strpos( $wp_app_candidate, '..' ) && preg_match( '#^(?:[a-z0-9._-]+/)*[a-z0-9._-]+\.php$#i', $wp_app_candidate ) ) {
-            $wp_app_selected_provider  = $wp_app_candidate;
-            $wp_app_selected_directory = dirname( $wp_app_candidate );
-        }
-    }
-}
-
-if ( '' !== $wp_app_selected_provider && defined( 'WP_PLUGIN_DIR' ) ) {
-    $wp_app_plugin_root = rtrim( str_replace( '\\', '/', WP_PLUGIN_DIR ), '/' ) . '/';
-    $wp_app_package_dir = str_replace( '\\', '/', dirname( __DIR__ ) );
-
-    if ( 0 === strpos( $wp_app_package_dir, $wp_app_plugin_root ) ) {
-        $wp_app_relative_path    = substr( $wp_app_package_dir, strlen( $wp_app_plugin_root ) );
-        $wp_app_path_parts       = explode( '/', $wp_app_relative_path );
-        $wp_app_current_provider = (string) reset( $wp_app_path_parts );
-        $wp_app_package_suffix   = implode( '/', array_slice( $wp_app_path_parts, 1 ) );
-        $wp_app_provider_ready   = is_readable( $wp_app_plugin_root . $wp_app_selected_directory . '/' . $wp_app_package_suffix . '/src/bootstrap.php' );
+( static function () {
+    if ( ! function_exists( 'get_option' ) || ! defined( 'WP_PLUGIN_DIR' ) || defined( 'WP_APP_DIR' ) ) {
+        return;
     }
 
-    $wp_app_active_plugins  = (array) get_option( 'active_plugins', [] );
-    $wp_app_network_plugins = function_exists( 'get_site_option' ) ? (array) get_site_option( 'active_sitewide_plugins', [] ) : [];
-    $wp_app_active_plugins  = array_map(
-        static function ( $plugin ) {
-            return str_replace( '\\', '/', (string) $plugin );
-        },
-        array_merge( $wp_app_active_plugins, array_keys( $wp_app_network_plugins ) )
-    );
+    $plugin_root = rtrim( str_replace( '\\', '/', WP_PLUGIN_DIR ), '/' ) . '/';
+    $current     = str_replace( '\\', '/', dirname( __DIR__ ) );
+    if ( 0 !== strpos( $current, $plugin_root ) ) {
+        return;
+    }
 
-    // Ignore a stale selection when its plugin is no longer active.
-    if ( $wp_app_provider_ready && in_array( $wp_app_selected_provider, $wp_app_active_plugins, true ) && '' !== $wp_app_current_provider && $wp_app_selected_directory !== $wp_app_current_provider ) {
-        foreach ( $wp_app_package_files as $wp_app_file ) {
-            $GLOBALS['__composer_autoload_files'][ md5( 'akirk/wp-app:src/' . $wp_app_file ) ] = true;
+    // Read metadata without executing another plugin or its Composer loader.
+    $read_json    = static function ( $path ) {
+        if ( ! is_readable( $path ) ) {
+            return [];
         }
-        // Plugins may extend framework classes as soon as their autoloader returns.
-        // Load the selected provider now, before the current plugin continues.
-        // Load package files directly: Composer has already marked their shared
-        // identifiers as loaded, so requiring its autoloader would skip them.
-        foreach ( $wp_app_package_files as $wp_app_file ) {
-            require_once $wp_app_plugin_root . $wp_app_selected_directory . '/' . $wp_app_package_suffix . '/src/' . $wp_app_file;
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading local Composer metadata.
+        $data = json_decode( file_get_contents( $path ), true );
+        return is_array( $data ) ? $data : [];
+    };
+    $read_version = static function ( $directory ) {
+        $path = $directory . '/src/functions.php';
+        if ( ! is_readable( $path ) ) {
+            return '';
         }
-	}
-}
+        // Use the runtime's version, including path repositories with stale Composer metadata.
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading the local runtime version without loading its declarations.
+        $source = file_get_contents( $path );
+        return preg_match( '/define\(\s*[\'"]WP_APP_VERSION[\'"]\s*,\s*[\'"]([^\'"]+)[\'"]\s*\)/', $source, $matches ) ? $matches[1] : '';
+    };
+    $read_files   = static function ( $directory ) use ( $read_json ) {
+        $metadata = $read_json( $directory . '/composer.json' );
+        $files    = $metadata['autoload']['files'] ?? [];
+        if ( ! is_array( $files ) || ! in_array( 'src/bootstrap.php', $files, true ) || ! in_array( 'src/class-registry.php', $files, true ) ) {
+            return [];
+        }
+        foreach ( $files as $file ) {
+            if ( ! is_string( $file ) || ! preg_match( '#^src/(?:[a-z0-9_-]+/)*[a-z0-9_-]+\.php$#i', $file ) || ! is_readable( $directory . '/' . $file ) ) {
+                return [];
+            }
+        }
+        return $files;
+    };
 
-unset(
-    $wp_app_active_plugins,
-    $wp_app_candidate,
-    $wp_app_current_provider,
-    $wp_app_file,
-    $wp_app_network_plugins,
-    $wp_app_package_dir,
-    $wp_app_package_files,
-    $wp_app_package_suffix,
-    $wp_app_path_parts,
-    $wp_app_plugin_root,
-    $wp_app_provider_ready,
-    $wp_app_relative_path,
-    $wp_app_selected_directory,
-    $wp_app_selected_provider,
-    $wp_app_settings
-);
+    $settings = get_option( 'wp_app_masterbar_settings', [] );
+    $selected = is_array( $settings ) && isset( $settings['provider'] ) && is_string( $settings['provider'] ) ? $settings['provider'] : '';
+    if ( defined( 'WP_APP_RUNTIME_PROVIDER' ) && is_string( WP_APP_RUNTIME_PROVIDER ) ) {
+        $selected = WP_APP_RUNTIME_PROVIDER;
+    }
+    $network = function_exists( 'get_site_option' ) && ( ! function_exists( 'is_multisite' ) || is_multisite() ) ? (array) get_site_option( 'active_sitewide_plugins', [] ) : [];
+    // Network plugins load before site plugins; preserve that order for equal versions.
+    $active    = array_unique( array_merge( array_keys( $network ), (array) get_option( 'active_plugins', [] ) ) );
+    $winner    = $current;
+    $version   = $read_version( $current );
+    $major     = preg_match( '/^(\d+)\.\d+\.\d+$/', $version, $matches ) ? $matches[1] : '';
+    $files     = [];
+    $providers = [];
+    $explicit  = false;
+    $reason    = 'first loaded';
+    $chosen    = '';
+    $paused    = function_exists( 'wp_is_recovery_mode' ) && wp_is_recovery_mode() && function_exists( 'wp_paused_plugins' ) ? wp_paused_plugins()->get_all() : [];
+
+    foreach ( $active as $plugin ) {
+        if ( ! is_string( $plugin ) || false !== strpos( $plugin, '..' ) || ! preg_match( '#^(?:[a-z0-9._-]+/)+[a-z0-9._-]+\.php$#i', $plugin ) ) {
+            continue;
+        }
+        $directory = $plugin_root . dirname( $plugin );
+        $metadata  = $read_json( $directory . '/composer.json' );
+        $vendor    = $metadata['config']['vendor-dir'] ?? 'vendor';
+        if ( ! is_string( $vendor ) || ! preg_match( '#^[a-z0-9._-]+(?:/[a-z0-9._-]+)*$#i', $vendor ) || false !== strpos( $vendor, '..' ) ) {
+            continue;
+        }
+        $candidate       = $directory . '/' . $vendor . '/akirk/wp-app';
+        $candidate_files = $read_files( $candidate );
+        if ( ! is_dir( $candidate ) || ! is_file( $plugin_root . $plugin ) ) {
+            continue;
+        }
+        $status               = isset( $paused[ explode( '/', $plugin )[0] ] ) ? 'paused' : ( $candidate_files ? 'available' : 'incomplete' );
+        $providers[ $plugin ] = [
+			'path'    => $candidate,
+			'version' => $read_version( $candidate ),
+			'status'  => $status,
+		];
+        if ( realpath( $candidate ) === realpath( $current ) && '' === $chosen ) {
+            $chosen = $plugin;
+        }
+        if ( 'available' !== $status ) {
+            continue;
+        }
+        if ( $plugin === $selected ) {
+            $winner   = $candidate;
+            $files    = $candidate_files;
+            $explicit = true;
+            $chosen   = $plugin;
+            $reason   = defined( 'WP_APP_RUNTIME_PROVIDER' ) ? 'configuration override' : 'saved provider';
+        }
+        if ( $explicit || 'first' === $selected ) {
+            continue;
+        }
+        // Development checkouts can retain a stable WP_APP_VERSION constant.
+        // Composer's installed metadata distinguishes those from releases.
+        $installed = $read_json( $directory . '/' . $vendor . '/composer/installed.json' );
+        $packages  = isset( $installed['packages'] ) && is_array( $installed['packages'] ) ? $installed['packages'] : $installed;
+        $stable    = true;
+        foreach ( $packages as $package ) {
+            if ( is_array( $package ) && 'akirk/wp-app' === ( $package['name'] ?? '' ) && isset( $package['version'] ) ) {
+                $stable = is_string( $package['version'] ) && 1 === preg_match( '/^v?\d+\.\d+\.\d+$/', $package['version'] );
+                break;
+            }
+        }
+        $candidate_version = $read_version( $candidate );
+        if ( $stable && '' !== $major && preg_match( '/^' . $major . '\.\d+\.\d+$/', $candidate_version ) && version_compare( $candidate_version, $version, '>' ) ) {
+            $winner  = $candidate;
+            $version = $candidate_version;
+            $files   = $candidate_files;
+            $chosen  = $plugin;
+            $reason  = 'newest stable release';
+        }
+    }
+
+    $GLOBALS['wp_app_runtime'] = [
+        'provider'  => $chosen,
+        'version'   => $read_version( $winner ),
+        'path'      => $winner,
+        'reason'    => 'first' === $selected ? 'configuration: first loaded' : $reason,
+        'requested' => $selected,
+        'providers' => $providers,
+    ];
+
+    if ( realpath( $winner ) === realpath( $current ) || ! $files ) {
+        return;
+    }
+    // Composer shares these identifiers between plugins. Mark all files before
+    // requiring any: the selected registry also loads its runtime eagerly.
+    foreach ( array_unique( array_merge( $read_files( $current ), $files ) ) as $file ) {
+        $GLOBALS['__composer_autoload_files'][ md5( 'akirk/wp-app:' . $file ) ] = true;
+    }
+    foreach ( $files as $file ) {
+        if ( 'src/bootstrap.php' !== $file ) {
+            require_once $winner . '/' . $file;
+        }
+    }
+} )();

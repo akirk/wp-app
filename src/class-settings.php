@@ -28,8 +28,127 @@ class Settings {
         add_action( 'admin_init', [ __CLASS__, 'register_settings' ] );
         add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue_settings_assets' ] );
 
+        if ( ! function_exists( 'wp_app_recovery_providers' ) ) {
+            add_filter( 'debug_information', [ __CLASS__, 'runtime_health_info' ] );
+            add_filter( 'site_status_tests', [ __CLASS__, 'runtime_health_tests' ] );
+            add_filter( 'site_health_navigation_tabs', [ __CLASS__, 'runtime_health_tabs' ] );
+            add_action( 'site_health_tab_content', [ __CLASS__, 'render_runtime_health' ] );
+            add_action( 'admin_post_wp_app_runtime_provider', [ __CLASS__, 'save_runtime_provider' ] );
+        }
+
         Reporting::init();
         self::$hooks_initialized = true;
+    }
+
+    /** Site Health exposes the same site-wide provider setting as WP Apps settings. */
+    public static function runtime_health_tabs( $tabs ) {
+        $tabs['wp-app-runtime'] = __( 'WP Apps', 'wp-app' );
+        return $tabs;
+    }
+
+    public static function runtime_health_info( $info ) {
+        $report = $GLOBALS['wp_app_runtime'] ?? [];
+        $fields = [];
+        foreach ( [
+            'provider'  => __( 'Provider plugin', 'wp-app' ),
+            'version'   => __( 'Runtime version', 'wp-app' ),
+            'path'      => __( 'Runtime path', 'wp-app' ),
+            'reason'    => __( 'Selection reason', 'wp-app' ),
+            'requested' => __( 'Requested provider', 'wp-app' ),
+        ] as $key => $label ) {
+            $fields[ $key ] = [
+				'label' => $label,
+				'value' => $report[ $key ] ?? '',
+			];
+        }
+        foreach ( ( $report['providers'] ?? [] ) as $plugin => $provider ) {
+            $fields[ $plugin ] = [
+				'label' => $plugin,
+				'value' => $provider['version'] . ' — ' . $provider['status'],
+			];
+        }
+        $info['wp-app-runtime'] = [
+			'label'  => __( 'WP Apps runtime', 'wp-app' ),
+			'fields' => $fields,
+		];
+        return $info;
+    }
+
+    public static function runtime_health_tests( $tests ) {
+        $tests['direct']['wp_app_runtime'] = [
+			'label' => __( 'WP Apps shared runtime', 'wp-app' ),
+			'test'  => [ __CLASS__, 'runtime_health_test' ],
+		];
+        return $tests;
+    }
+
+    public static function runtime_health_test() {
+        $report    = $GLOBALS['wp_app_runtime'] ?? [];
+        $requested = $report['requested'] ?? '';
+        return [
+            'label'       => __( 'Review the shared WP Apps runtime', 'wp-app' ),
+            'status'      => '' !== $requested && 'first' !== $requested && $requested !== ( $report['provider'] ?? '' ) ? 'recommended' : 'good',
+            'badge'       => [
+				'label' => __( 'WP Apps', 'wp-app' ),
+				'color' => 'blue',
+			],
+            'description' => '<p>' . esc_html__( 'All apps share one runtime. Review its provider and available alternatives in the WP Apps tab.', 'wp-app' ) . '</p>',
+            'actions'     => '<a href="' . esc_url( admin_url( 'site-health.php?tab=wp-app-runtime' ) ) . '">' . esc_html__( 'Choose the shared runtime', 'wp-app' ) . '</a>',
+            'test'        => 'wp_app_runtime',
+        ];
+    }
+
+    public static function render_runtime_health( $tab ) {
+        if ( 'wp-app-runtime' !== $tab || ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+        $report   = $GLOBALS['wp_app_runtime'] ?? [];
+        $settings = self::get_settings();
+        echo '<div class="health-check-body"><h2>' . esc_html__( 'WP Apps shared runtime', 'wp-app' ) . '</h2><p>' . esc_html__( 'Changing the provider affects every app and visitor on the next request.', 'wp-app' ) . '</p>';
+        echo '<p>' . esc_html( ( $report['provider'] ?? '' ) . ' — ' . ( $report['version'] ?? WP_APP_VERSION ) . ' — ' . ( $report['reason'] ?? '' ) ) . '</p>';
+        echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Plugin', 'wp-app' ) . '</th><th>' . esc_html__( 'Version', 'wp-app' ) . '</th><th>' . esc_html__( 'Status', 'wp-app' ) . '</th></tr></thead><tbody>';
+        foreach ( ( $report['providers'] ?? [] ) as $plugin => $provider ) {
+            echo '<tr><td>' . esc_html( $plugin ) . '</td><td>' . esc_html( $provider['version'] ) . '</td><td>' . esc_html( $provider['status'] ) . '</td></tr>';
+        }
+        echo '</tbody></table><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="wp_app_runtime_provider">';
+        wp_nonce_field( 'wp_app_runtime_provider' );
+        echo '<p><label for="wp-app-runtime-provider">' . esc_html__( 'Provider for this site', 'wp-app' ) . '</label> <select id="wp-app-runtime-provider" name="provider"><option value="">' . esc_html__( 'Automatic', 'wp-app' ) . '</option>';
+        foreach ( ( $report['providers'] ?? [] ) as $plugin => $provider ) {
+            if ( 'available' === $provider['status'] ) {
+                echo '<option value="' . esc_attr( $plugin ) . '" ' . selected( $settings['provider'], $plugin, false ) . '>' . esc_html( $plugin . ' — ' . $provider['version'] ) . '</option>';
+            }
+        }
+        echo '</select></p>';
+        submit_button( __( 'Save provider for this site', 'wp-app' ) );
+        echo '</form><p>' . esc_html__( 'If the runtime cannot load, use WordPress Recovery Mode or the optional MU recovery companion documented in the wp-app GitHub repository. A WP_APP_RUNTIME_PROVIDER constant in wp-config.php takes precedence over this setting.', 'wp-app' ) . '</p></div>';
+    }
+
+    public static function save_runtime_provider() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'You cannot change the runtime provider.', 'wp-app' ), '', [ 'response' => 403 ] );
+        }
+        check_admin_referer( 'wp_app_runtime_provider' );
+        $provider  = isset( $_POST['provider'] ) && is_string( $_POST['provider'] ) ? sanitize_text_field( wp_unslash( $_POST['provider'] ) ) : '';
+        $available = $GLOBALS['wp_app_runtime']['providers'] ?? [];
+        if ( '' !== $provider && ( ! isset( $available[ $provider ] ) || 'available' !== $available[ $provider ]['status'] ) ) {
+            wp_die( esc_html__( 'That provider is unavailable for this request.', 'wp-app' ), '', [ 'response' => 400 ] );
+        }
+        $settings             = get_option( self::OPTION, [] );
+        $settings             = is_array( $settings ) ? $settings : [];
+        $settings['provider'] = $provider;
+        // The full form sanitizer treats missing checkboxes as unchecked. This
+        // action accepts only a provider; carry every other stored value forward.
+        $sanitizer = [ __CLASS__, 'sanitize_settings' ];
+        $removed   = remove_filter( 'sanitize_option_' . self::OPTION, $sanitizer );
+        try {
+            update_option( self::OPTION, $settings );
+        } finally {
+            if ( $removed ) {
+                add_filter( 'sanitize_option_' . self::OPTION, $sanitizer );
+            }
+        }
+        wp_safe_redirect( admin_url( 'site-health.php?tab=wp-app-runtime' ) );
+        exit;
     }
 
     /**
@@ -836,13 +955,13 @@ class Settings {
                         <td>
                             <span><?php echo esc_html__( 'Load from', 'wp-app' ); ?></span>
                             <select id="wp-app-provider" name="<?php echo esc_attr( self::OPTION ); ?>[provider]">
-                                <option value=""><?php echo esc_html( sprintf( /* translators: 1: Plugin folder slug. 2: Loaded wp-app version. */ __( 'First plugin (%1$s, wp-app %2$s)', 'wp-app' ), $loaded_provider['slug'], $loaded_provider['version'] ) ); ?></option>
+                                <option value=""><?php echo esc_html( sprintf( /* translators: 1: Plugin folder slug. 2: Loaded wp-app version. */ __( 'Automatic (%1$s, wp-app %2$s)', 'wp-app' ), $loaded_provider['slug'], $loaded_provider['version'] ) ); ?></option>
                                 <?php foreach ( $providers as $slug => $provider ) : ?>
                                     <option value="<?php echo esc_attr( $slug ); ?>" <?php selected( $settings['provider'], $slug ); ?>><?php echo esc_html( $provider['label'] ); ?></option>
                                 <?php endforeach; ?>
                             </select>
                             <?php if ( count( $providers ) > 1 ) : ?>
-                                <p class="description"><?php echo esc_html__( 'Choose which active plugin supplies the shared wp-app framework. The change takes effect on the next request.', 'wp-app' ); ?></p>
+                                <p class="description"><?php echo esc_html__( 'Automatically load the newest stable bundled wp-app release within the current major version, or choose an active plugin. The change takes effect on the next request.', 'wp-app' ); ?></p>
                             <?php endif; ?>
                         </td>
                     </tr>
