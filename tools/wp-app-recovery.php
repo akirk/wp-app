@@ -228,7 +228,16 @@ add_action(
         $settings             = get_option( 'wp_app_masterbar_settings', [] );
         $settings             = is_array( $settings ) ? $settings : [];
         $settings['provider'] = $provider;
-        update_option( 'wp_app_masterbar_settings', $settings );
+        // A provider-only write must not run the bundled full-form sanitizer.
+        $sanitizer = [ 'WpApp\\Settings', 'sanitize_settings' ];
+        $removed   = remove_filter( 'sanitize_option_wp_app_masterbar_settings', $sanitizer );
+        try {
+            update_option( 'wp_app_masterbar_settings', $settings );
+        } finally {
+            if ( $removed ) {
+                add_filter( 'sanitize_option_wp_app_masterbar_settings', $sanitizer );
+            }
+        }
         wp_safe_redirect( admin_url( 'site-health.php?tab=wp-app-runtime' ) );
         exit;
     }

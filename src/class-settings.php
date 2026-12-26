@@ -136,7 +136,17 @@ class Settings {
         $settings             = get_option( self::OPTION, [] );
         $settings             = is_array( $settings ) ? $settings : [];
         $settings['provider'] = $provider;
-        update_option( self::OPTION, $settings );
+        // The full form sanitizer treats missing checkboxes as unchecked. This
+        // action accepts only a provider; carry every other stored value forward.
+        $sanitizer = [ __CLASS__, 'sanitize_settings' ];
+        $removed   = remove_filter( 'sanitize_option_' . self::OPTION, $sanitizer );
+        try {
+            update_option( self::OPTION, $settings );
+        } finally {
+            if ( $removed ) {
+                add_filter( 'sanitize_option_' . self::OPTION, $sanitizer );
+            }
+        }
         wp_safe_redirect( admin_url( 'site-health.php?tab=wp-app-runtime' ) );
         exit;
     }
