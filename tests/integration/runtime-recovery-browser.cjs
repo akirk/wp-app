@@ -22,7 +22,9 @@ const option = value => execFileSync('wp', ['--path=/tmp/wordpress', '--skip-plu
         const apply = page.getByRole('button', { name: 'Apply to my session' });
         await trial.selectOption('first');
         await Promise.all([page.waitForNavigation(), apply.click()]);
-        assert((await (await admin.request.get(report)).json()).version === '2.0.0', 'A first-copy trial must precede the historical Composer loader');
+        const firstResponse = await admin.request.get(report);
+        assert((await firstResponse.json()).version === '2.0.0', 'A first-copy trial must precede the historical Composer loader');
+        assert((firstResponse.headers()['cache-control'] || '').includes('no-cache'), 'Trial responses must not be cached for other visitors');
         assert((await (await visitor.request.get(report)).json()).version === '2.9.0', 'A trial must not change the runtime for visitors');
         await page.goto(control);
         await trial.selectOption('runtime-newer/runtime-newer.php');
@@ -50,6 +52,8 @@ const option = value => execFileSync('wp', ['--path=/tmp/wordpress', '--skip-plu
         await page.goto(control);
         assert(await page.getByRole('heading', { name: 'Last fatal error in your trial session' }).isVisible(), 'The independent screen must survive the fatal and show its origin');
         assert(await page.getByText('Intentional runtime recovery fixture failure', { exact: false }).isVisible(), 'Show the actual error alongside its runtime provider');
+        assert(await page.locator('p').filter({ hasText: '/runtime-early/runtime-early.php' }).isVisible(), 'Identify the consumer containing the fatal error');
+        assert(await page.locator('p').filter({ hasText: 'runtime-newer/runtime-newer.php — 2.9.0' }).isVisible(), 'Identify the separate plugin supplying the runtime');
         await trial.selectOption('first');
         await Promise.all([page.waitForNavigation(), apply.click()]);
         assert((await (await admin.request.get(report)).json()).version === '2.0.0', 'The administrator must be able to recover using the older runtime');
