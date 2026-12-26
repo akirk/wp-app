@@ -23,6 +23,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Runtime', false ) ) {
             add_filter( 'site_status_tests', [ __CLASS__, 'health_tests' ] );
             add_action( 'admin_menu', [ __CLASS__, 'admin_menu' ] );
             add_action( 'admin_init', [ __CLASS__, 'arm_recovery' ] );
+            add_action( 'init', [ __CLASS__, 'trial_cache' ], PHP_INT_MAX );
             add_action( 'admin_post_wp_app_runtime_trial', [ __CLASS__, 'save_trial' ] );
             add_action( 'admin_notices', [ __CLASS__, 'trial_notice' ] );
             add_action( 'wp_logout', [ __CLASS__, 'clear_trial' ] );
@@ -168,6 +169,20 @@ if ( ! class_exists( __NAMESPACE__ . '\Runtime', false ) ) {
             return $administrator ? $grant : [];
         }
 
+        /** Keep a session's alternative runtime out of shared page caches. */
+        public static function trial_cache() {
+            $trial = self::trial();
+            if ( ! $trial || 'automatic' === $trial['provider'] ) {
+                return;
+            }
+            if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+                define( 'DONOTCACHEPAGE', true );
+            }
+            if ( function_exists( 'nocache_headers' ) ) {
+                nocache_headers();
+            }
+        }
+
         /** Configuration has precedence over session trials and saved settings. */
         public static function preference() {
             if ( defined( 'WP_APP_RUNTIME_PROVIDER' ) && is_string( WP_APP_RUNTIME_PROVIDER ) ) {
@@ -186,6 +201,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Runtime', false ) ) {
             if ( defined( 'WP_APP_DIR' ) || ! defined( 'WP_PLUGIN_DIR' ) || 0 !== strpos( str_replace( '\\', '/', $current ), rtrim( str_replace( '\\', '/', WP_PLUGIN_DIR ), '/' ) . '/' ) ) {
                 return;
             }
+            self::trial_cache();
             $providers                 = self::providers();
             list( $selected, $reason ) = self::preference();
             $winner                    = $current;
