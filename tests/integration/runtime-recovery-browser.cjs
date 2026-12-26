@@ -53,7 +53,7 @@ const option = value => execFileSync('wp', ['--path=/tmp/wordpress', '--skip-plu
         assert(await page.getByRole('heading', { name: 'Last fatal error in your trial session' }).isVisible(), 'The independent screen must survive the fatal and show its origin');
         assert(await page.getByText('Intentional runtime recovery fixture failure', { exact: false }).isVisible(), 'Show the actual error alongside its runtime provider');
         assert(await page.locator('p').filter({ hasText: '/runtime-early/runtime-early.php' }).isVisible(), 'Identify the consumer containing the fatal error');
-        assert(await page.locator('p').filter({ hasText: 'runtime-newer/runtime-newer.php — 2.9.0' }).isVisible(), 'Identify the separate plugin supplying the runtime');
+        assert(await page.locator('p').filter({ hasText: /^runtime-newer\/runtime-newer\.php — 2\.9\.0$/ }).isVisible(), 'Identify the separate plugin supplying the runtime');
         await trial.selectOption('first');
         await Promise.all([page.waitForNavigation(), apply.click()]);
         assert((await (await admin.request.get(report)).json()).version === '2.0.0', 'The administrator must be able to recover using the older runtime');
