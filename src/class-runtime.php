@@ -30,8 +30,10 @@ if ( ! class_exists( __NAMESPACE__ . '\Runtime', false ) ) {
             if ( $independent ) {
                 add_filter( 'option_active_plugins', [ __CLASS__, 'recovery_plugins' ], PHP_INT_MAX );
                 add_filter( 'site_option_active_sitewide_plugins', [ __CLASS__, 'recovery_network_plugins' ], PHP_INT_MAX );
-                // Choose before even an old Composer bootstrap can declare framework classes.
-                add_action( 'muplugins_loaded', [ __CLASS__, 'load_trial' ], PHP_INT_MAX );
+                // Select when WordPress reads its plugin lists, after troubleshooting
+                // filters and (on single sites) Recovery Mode initialization.
+                add_filter( 'option_active_plugins', [ __CLASS__, 'prepare_plugins' ], PHP_INT_MAX - 1 );
+                add_filter( 'site_option_active_sitewide_plugins', [ __CLASS__, 'prepare_network_plugins' ], PHP_INT_MAX - 1 );
             }
         }
 
@@ -123,16 +125,31 @@ if ( ! class_exists( __NAMESPACE__ . '\Runtime', false ) ) {
             return $providers;
         }
 
+        private static function login_cookie_name() {
+            if ( defined( 'LOGGED_IN_COOKIE' ) ) {
+                return LOGGED_IN_COOKIE;
+            }
+            // Network plugins load before wp_cookie_constants(). Derive the same
+            // default name without defining or changing WordPress's constants.
+            $siteurl = get_site_option( 'siteurl' );
+            $hash    = defined( 'COOKIEHASH' ) ? COOKIEHASH : ( $siteurl ? md5( $siteurl ) : '' );
+            return 'wordpress_logged_in_' . $hash;
+        }
+
         /** Validate an administrator-issued, short-lived grant before pluggable functions load. */
         public static function trial() {
             // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only cookie, bound to an existing WordPress login session; writes use a nonce below.
             $key = isset( $_COOKIE[ self::COOKIE ] ) && is_string( $_COOKIE[ self::COOKIE ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ self::COOKIE ] ) ) : '';
-            if ( ! preg_match( '/^[a-f0-9]{64}$/', $key ) || ! defined( 'LOGGED_IN_COOKIE' ) || empty( $_COOKIE[ LOGGED_IN_COOKIE ] ) || ! is_string( $_COOKIE[ LOGGED_IN_COOKIE ] ) ) {
+            if ( ! preg_match( '/^[a-f0-9]{64}$/', $key ) ) {
+                return [];
+            }
+            $cookie_name = self::login_cookie_name();
+            if ( ! preg_match( '/^[a-f0-9]{64}$/', $key ) || empty( $_COOKIE[ $cookie_name ] ) || ! is_string( $_COOKIE[ $cookie_name ] ) ) {
                 return [];
             }
             $grant = get_transient( 'wp_app_trial_' . hash( 'sha256', $key ) );
             // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compare the exact cookie to the authenticated grant, without rendering it.
-            $cookie = wp_unslash( $_COOKIE[ LOGGED_IN_COOKIE ] );
+            $cookie = wp_unslash( $_COOKIE[ $cookie_name ] );
             // phpcs:enable WordPress.Security.NonceVerification.Recommended
             $parts = explode( '|', $cookie );
             if ( ! is_array( $grant ) || count( $parts ) !== 4 || (int) $parts[1] < time() || ( $grant['expires'] ?? 0 ) < time() || ! hash_equals( $grant['cookie_hash'] ?? '', hash( 'sha256', $cookie ) ) ) {
@@ -450,8 +467,24 @@ if ( ! class_exists( __NAMESPACE__ . '\Runtime', false ) ) {
             return array_intersect_key( $plugins, array_flip( $allowed ) );
         }
 
+        public static function prepare_plugins( $plugins ) {
+            // Before this constant exists, a single site's Recovery Mode has not
+            // initialized yet. Wait for core's actual active-plugin list read.
+            if ( ! self::$scanning && defined( 'LOGGED_IN_COOKIE' ) ) {
+                self::load_trial();
+            }
+            return $plugins;
+        }
+
+        public static function prepare_network_plugins( $plugins ) {
+            if ( ! self::$scanning && is_multisite() ) {
+                self::load_trial();
+            }
+            return $plugins;
+        }
+
         public static function load_trial() {
-            if ( ( defined( 'WP_CLI' ) && WP_CLI ) || self::recovery_request() ) {
+            if ( defined( 'WP_APP_DIR' ) || ( defined( 'WP_CLI' ) && WP_CLI ) || self::recovery_request() ) {
                 return;
             }
             foreach ( self::providers() as $provider ) {
