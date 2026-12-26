@@ -45,7 +45,10 @@ const bootstrap = '/tmp/wordpress/wp-content/plugins/runtime-early/vendor/akirk/
         fs.copyFileSync(path.join(__dirname, '../fixtures/legacy-provider-bootstrap.php'), bootstrap);
         // A configuration pin must work before even the historical bootstrap runs.
         wp(['config', 'set', 'WP_APP_RUNTIME_PROVIDER', 'first']);
+        const configText = fs.readFileSync('/tmp/wordpress/wp-config.php', 'utf8');
+        assert(configText.indexOf('WP_APP_RUNTIME_PROVIDER') >= 0 && configText.indexOf('WP_APP_RUNTIME_PROVIDER') < configText.indexOf('wp-settings.php'), 'The fixture override must be defined before WordPress bootstraps');
         const firstPin = await (await visitor.request.get(report)).json();
+        assert(firstPin.opcache_enabled === false, 'The fixture server must reload changing PHP files immediately');
         assert(firstPin.version === '2.0.0', 'The companion must honor a first-copy pin before a legacy bootstrap: ' + JSON.stringify(firstPin));
         wp(['config', 'delete', 'WP_APP_RUNTIME_PROVIDER']);
         assert((await (await visitor.request.get(report)).json()).version === '2.9.0', 'The companion must load the saved provider before a legacy bootstrap');
