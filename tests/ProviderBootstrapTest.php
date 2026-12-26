@@ -22,18 +22,19 @@ class ProviderBootstrapTest extends TestCase {
 
     public function provider_scenarios() {
         return [
-            'newest stable release'       => [ 'automatic' ],
-            'explicit older release'      => [ 'override' ],
-            'explicit later plugin'       => [ 'selected-later' ],
-            'inactive selection'          => [ 'inactive' ],
-            'missing selection fallback'  => [ 'missing' ],
-            'different major excluded'    => [ 'major' ],
-            'development copy excluded'  => [ 'development' ],
-            'prerelease excluded'         => [ 'prerelease' ],
-            'equal versions keep first'   => [ 'equal' ],
-            'network provider discovered' => [ 'network' ],
-            'custom vendor directory'     => [ 'custom-vendor' ],
-            'incomplete copy excluded'    => [ 'incomplete' ],
+            'configuration overrides saved provider' => [ 'configuration' ],
+            'newest stable release'                  => [ 'automatic' ],
+            'explicit older release'                 => [ 'override' ],
+            'explicit later plugin'                  => [ 'selected-later' ],
+            'inactive selection'                     => [ 'inactive' ],
+            'missing selection fallback'             => [ 'missing' ],
+            'different major excluded'               => [ 'major' ],
+            'development copy excluded'              => [ 'development' ],
+            'prerelease excluded'                    => [ 'prerelease' ],
+            'equal versions keep first'              => [ 'equal' ],
+            'network provider discovered'            => [ 'network' ],
+            'custom vendor directory'                => [ 'custom-vendor' ],
+            'incomplete copy excluded'               => [ 'incomplete' ],
         ];
     }
 }
