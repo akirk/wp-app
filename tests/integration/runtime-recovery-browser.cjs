@@ -48,6 +48,13 @@ const bootstrap = '/tmp/wordpress/wp-content/plugins/runtime-early/vendor/akirk/
         assert((await (await visitor.request.get(report)).json()).version === '2.0.0', 'The companion must honor a first-copy pin before a legacy bootstrap');
         wp(['config', 'delete', 'WP_APP_RUNTIME_PROVIDER']);
         assert((await (await visitor.request.get(report)).json()).version === '2.9.0', 'The companion must load the saved provider before a legacy bootstrap');
+        // Also save through the companion while the normal runtime and sanitizer are loaded.
+        await page.goto(control);
+        await provider.selectOption('runtime-early/runtime-early.php');
+        await Promise.all([page.waitForNavigation(), save.click()]);
+        assert((await (await visitor.request.get(report)).json()).version === '2.0.0', 'The normal companion controls must persist the same site-wide option');
+        await provider.selectOption('runtime-newer/runtime-newer.php');
+        await Promise.all([page.waitForNavigation(), save.click()]);
         const subscriber = await browser.newContext();
         const subscriberPage = await subscriber.newPage();
         await subscriberPage.goto(root + '/wp-login.php');
