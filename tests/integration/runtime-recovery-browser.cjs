@@ -35,6 +35,15 @@ const option = value => execFileSync('wp', ['--path=/tmp/wordpress', '--skip-plu
         assert(unavailable.status() === 400, 'Unavailable or traversal providers must be rejected');
         const anonymous = await visitor.request.post(root + '/wp-admin/admin-post.php', { form: { action: 'wp_app_runtime_trial', provider: 'first', _wpnonce: nonce } });
         assert(anonymous.status() >= 400, 'Visitors must not create administrator trials');
+        const subscriber = await browser.newContext();
+        const subscriberPage = await subscriber.newPage();
+        await subscriberPage.goto(root + '/wp-login.php');
+        await subscriberPage.locator('#user_login').fill('runtime-subscriber');
+        await subscriberPage.locator('#user_pass').fill('isolated-test-password');
+        await Promise.all([subscriberPage.waitForURL('**/wp-admin/**'), subscriberPage.locator('#wp-submit').click()]);
+        const forbidden = await subscriber.request.post(root + '/wp-admin/admin-post.php', { form: { action: 'wp_app_runtime_trial', provider: 'first', _wpnonce: nonce } });
+        assert(forbidden.status() === 403, 'Authenticated non-administrators must not create trials');
+        await subscriber.close();
         option('1');
         const broken = await admin.request.get(report);
         assert(broken.status() === 500, 'The fixture must cause a real fatal error');

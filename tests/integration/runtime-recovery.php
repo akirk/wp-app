@@ -52,6 +52,13 @@ if ( 'setup' === ( $args[0] ?? '' ) ) {
     }
     wp_mkdir_p( WPMU_PLUGIN_DIR );
     copy( $repository . '/tools/wp-app-recovery.php', WPMU_PLUGIN_DIR . '/wp-app-recovery.php' );
+    wp_insert_user(
+        [
+			'user_login' => 'runtime-subscriber',
+			'user_pass'  => 'isolated-test-password',
+			'role'       => 'subscriber',
+		]
+    );
     // Composer is run by CI before activation; no plugin bootstrap executes during setup.
     update_option( 'active_plugins', [ 'runtime-early/runtime-early.php', 'runtime-newer/runtime-newer.php' ] );
     WP_CLI::success( 'Runtime fixtures prepared.' );
@@ -113,6 +120,28 @@ $assert( [] === WpApp\Runtime::trial(), 'A trial must not work with another or a
 $_COOKIE[ LOGGED_IN_COOKIE ] = $cookie;
 $session->destroy( $token );
 $assert( [] === WpApp\Runtime::trial(), 'Revoking the WordPress session must revoke the trial immediately.' );
+
+$revoked_id = wp_insert_user(
+    [
+		'user_login' => 'runtime-revoked',
+		'user_pass'  => 'isolated-test-password',
+		'role'       => 'administrator',
+	]
+);
+if ( is_wp_error( $revoked_id ) ) {
+    $revoked_id = get_user_by( 'login', 'runtime-revoked' )->ID;
+}
+$revoked_user = new WP_User( $revoked_id );
+$revoked_user->set_role( 'administrator' );
+$revoked_token               = WP_Session_Tokens::get_instance( $revoked_id )->create( time() + HOUR_IN_SECONDS );
+$revoked_cookie              = wp_generate_auth_cookie( $revoked_id, time() + HOUR_IN_SECONDS, 'logged_in', $revoked_token );
+$_COOKIE[ LOGGED_IN_COOKIE ] = $revoked_cookie;
+$grant['user']               = $revoked_id;
+$grant['cookie_hash']        = hash( 'sha256', $revoked_cookie );
+set_transient( 'wp_app_trial_' . hash( 'sha256', $key ), $grant, HOUR_IN_SECONDS );
+$assert( 'first' === ( WpApp\Runtime::trial()['provider'] ?? '' ), 'The administrator grant must be valid before role revocation.' );
+$revoked_user->set_role( 'subscriber' );
+$assert( [] === WpApp\Runtime::trial(), 'Removing administrator capabilities must revoke the trial without waiting for its expiry.' );
 
 update_option( 'wp_app_masterbar_settings', [] );
 WP_CLI::success( 'Runtime recovery: paused providers, troubleshooting exclusions, Site Health diagnostics, login binding, and session revocation passed.' );
