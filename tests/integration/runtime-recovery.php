@@ -17,7 +17,7 @@ if ( 'setup' === ( $args[0] ?? '' ) ) {
 	] as $fixture_name => $fixture_version ) {
         $fixture_source = sys_get_temp_dir() . '/wp-app-runtime-sources/' . $fixture_name;
         wp_mkdir_p( $fixture_source . '/src/rest' );
-        foreach ( array_merge( $manifest['autoload']['files'], [ 'src/class-runtime.php' ] ) as $file ) {
+        foreach ( array_merge( $manifest['autoload']['files'], [ 'src/class-runtime.php', 'src/class-cli.php' ] ) as $file ) {
             $content = file_get_contents( $repository . '/' . $file );
             if ( 'src/bootstrap.php' === $file && 'early' === $fixture_name ) {
                 // The actual previous bootstrap proves the MU companion can precede an old loader.
@@ -85,7 +85,7 @@ wp_paused_plugins()->set( 'runtime-newer', $pause_error );
 $providers = WpApp\Runtime::providers();
 $assert( 'paused' === $providers['runtime-newer/runtime-newer.php']['status'], 'Recovery Mode must exclude the newer provider even though active_plugins still contains it.' );
 update_option( 'wp_app_masterbar_settings', [ 'provider' => 'runtime-newer/runtime-newer.php' ] );
-WpApp\Runtime::load( WP_PLUGIN_DIR . '/runtime-early/vendor/akirk/wp-app' );
+WpApp\Runtime::load( WP_PLUGIN_DIR . '/runtime-early/vendor/akirk/wp-app', true );
 $assert( '2.0.0' === WP_APP_VERSION, 'An explicitly selected paused provider must not be loaded indirectly.' );
 $info = WpApp\Runtime::debug_information( [] );
 $assert( 'paused' === substr( $info['wp-app-runtime']['fields']['runtime-newer/runtime-newer.php']['value'], -6 ), 'Site Health must identify the excluded paused provider.' );
