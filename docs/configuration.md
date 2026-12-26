@@ -51,7 +51,7 @@ All apps share one wp-app runtime per request. Before the first plugin can use f
 
 The first wp-app copy loaded must support automatic selection. Older bootstraps that load their runtime immediately can still win before this protocol runs. Must-use plugins, packages outside the plugins directory, and arbitrary relocated Composer install paths are not discovered automatically. Updating only a later-loaded plugin does not change an earlier copy’s loading policy.
 
-See [Shared runtime diagnostics and recovery](runtime-recovery.md) for Site Health diagnostics, session-only provider trials, configuration overrides, and the optional repository-only MU recovery companion.
+See [Shared runtime diagnostics and recovery](runtime-recovery.md) for Site Health diagnostics and site-wide provider controls, configuration overrides, and the optional repository-only MU recovery companion.
 
 ### Access Control
 

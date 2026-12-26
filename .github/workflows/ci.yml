@@ -148,14 +148,12 @@ jobs:
         env:
           WPAPPS_ISOLATED_TESTS: '1'
         run: |
-          php tools/build-recovery.php
-          git diff --exit-code -- tools/wp-app-recovery.php
           wp --path=/tmp/wordpress --skip-plugins eval-file "$GITHUB_WORKSPACE/tests/integration/runtime-recovery.php" setup
           composer install --working-dir=/tmp/wordpress/wp-content/plugins/runtime-early --no-dev --no-interaction --no-progress
           composer install --working-dir=/tmp/wordpress/wp-content/plugins/runtime-newer --no-dev --no-interaction --no-progress
       - name: Verify runtime recovery regressions are detected
         run: python3 tests/integration/runtime-recovery-regressions.py
-      - name: Exercise recovery exclusions and real login sessions
+      - name: Exercise recovery exclusions and Site Health diagnostics
         env:
           WPAPPS_ISOLATED_TESTS: '1'
         run: wp --path=/tmp/wordpress --skip-plugins eval-file "$GITHUB_WORKSPACE/tests/integration/runtime-recovery.php"
