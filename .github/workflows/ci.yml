@@ -142,7 +142,7 @@ jobs:
         run: |
           npm install --prefix /tmp/reporting-browser --ignore-scripts --no-audit --no-fund playwright
           /tmp/reporting-browser/node_modules/.bin/playwright install chromium
-          php -S localhost:8888 -t /tmp/wordpress > /tmp/reporting-preview-server.log 2>&1 &
+          php -d opcache.enable_cli=0 -S localhost:8888 -t /tmp/wordpress > /tmp/reporting-preview-server.log 2>&1 &
           NODE_PATH=/tmp/reporting-browser/node_modules node tests/integration/reporting-browser.cjs
       - name: Prepare real runtime recovery consumers
         env:

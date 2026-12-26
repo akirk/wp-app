@@ -45,7 +45,8 @@ const bootstrap = '/tmp/wordpress/wp-content/plugins/runtime-early/vendor/akirk/
         fs.copyFileSync(path.join(__dirname, '../fixtures/legacy-provider-bootstrap.php'), bootstrap);
         // A configuration pin must work before even the historical bootstrap runs.
         wp(['config', 'set', 'WP_APP_RUNTIME_PROVIDER', 'first']);
-        assert((await (await visitor.request.get(report)).json()).version === '2.0.0', 'The companion must honor a first-copy pin before a legacy bootstrap');
+        const firstPin = await (await visitor.request.get(report)).json();
+        assert(firstPin.version === '2.0.0', 'The companion must honor a first-copy pin before a legacy bootstrap: ' + JSON.stringify(firstPin));
         wp(['config', 'delete', 'WP_APP_RUNTIME_PROVIDER']);
         assert((await (await visitor.request.get(report)).json()).version === '2.9.0', 'The companion must load the saved provider before a legacy bootstrap');
         // Also save through the companion while the normal runtime and sanitizer are loaded.
