@@ -24,7 +24,7 @@ const bootstrap = '/tmp/wordpress/wp-content/plugins/runtime-early/vendor/akirk/
         // Check the bundled Settings integration without the optional companion.
         fs.renameSync(mu, mu + '.disabled');
         await page.goto(root + '/wp-admin/site-health.php');
-        await page.getByRole('link', { name: 'WP Apps', exact: true }).click();
+        await page.getByRole('navigation', { name: 'Secondary menu' }).getByRole('link', { name: 'WP Apps', exact: true }).click();
         assert(await page.getByRole('heading', { name: 'WP Apps shared runtime', exact: true }).isVisible(), 'Provider controls must live in Site Health');
         const provider = page.locator('select[name=provider]');
         const save = page.getByRole('button', { name: 'Save provider for this site' });
@@ -58,7 +58,7 @@ const bootstrap = '/tmp/wordpress/wp-content/plugins/runtime-early/vendor/akirk/
         assert((await visitor.request.get(report)).status() === 500, 'The fixture must cause a real fatal error');
         wp(['config', 'set', 'WP_APP_RUNTIME_RECOVERY', 'true', '--raw']);
         await page.goto(root + '/wp-admin/site-health.php');
-        await page.getByRole('link', { name: 'WP Apps', exact: true }).click();
+        await page.getByRole('navigation', { name: 'Secondary menu' }).getByRole('link', { name: 'WP Apps', exact: true }).click();
         assert(await page.getByText('Regular plugins are skipped on this Site Health request', { exact: false }).isVisible(), 'Site Health must stay accessible independently of the broken runtime');
         await provider.selectOption('runtime-early/runtime-early.php');
         await Promise.all([page.waitForNavigation(), save.click()]);
