@@ -99,8 +99,8 @@ remove_filter( 'option_active_plugins', $only_early );
 update_option(
     'wp_app_masterbar_settings',
     [
-		'provider'     => '',
-		'show_wp_logo' => false,
+		'provider'         => '',
+		'show_login_intro' => false,
 	]
 );
 WP_CLI::success( 'Runtime recovery: paused providers, troubleshooting exclusions, and Site Health diagnostics passed.' );

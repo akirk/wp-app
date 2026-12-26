@@ -27,6 +27,8 @@ const bootstrap = '/tmp/wordpress/wp-content/plugins/runtime-early/vendor/akirk/
         await page.goto(root + '/wp-admin/site-health.php');
         await Promise.all([page.waitForNavigation(), page.getByRole('navigation', { name: 'Secondary menu' }).getByRole('link', { name: 'WP Apps', exact: true }).click()]);
         await page.getByRole('heading', { name: 'WP Apps shared runtime', exact: true }).waitFor({ state: 'visible' });
+        const originalOptions = JSON.parse(wp(['option', 'get', 'wp_app_masterbar_settings', '--format=json']));
+        delete originalOptions.provider;
         const provider = page.locator('select[name=provider]');
         const save = page.getByRole('button', { name: 'Save provider for this site' });
         await provider.selectOption('runtime-early/runtime-early.php');
@@ -65,7 +67,9 @@ const bootstrap = '/tmp/wordpress/wp-content/plugins/runtime-early/vendor/akirk/
         await Promise.all([page.waitForNavigation(), save.click()]);
         assert((await (await visitor.request.get(report)).json()).version === '2.0.0', 'A Site Health provider change must restore the site for visitors');
         const saved = JSON.parse(wp(['option', 'get', 'wp_app_masterbar_settings', '--format=json']));
-        assert(saved.provider === 'runtime-early/runtime-early.php' && saved.show_wp_logo === false, 'Saving the provider must preserve unrelated settings');
+        assert(saved.provider === 'runtime-early/runtime-early.php', 'The provider choice must persist site-wide');
+        delete saved.provider;
+        assert(JSON.stringify(saved) === JSON.stringify(originalOptions), 'Saving the provider must preserve unrelated settings exactly');
         wp(['config', 'delete', 'WP_APP_RUNTIME_RECOVERY']);
         option('0');
         await page.goto(control);
