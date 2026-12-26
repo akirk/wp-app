@@ -159,28 +159,6 @@ add_filter(
         return $tabs;
     }
 );
-add_filter(
-    'site_status_tests',
-    static function ( $tests ) {
-        $tests['direct']['wp_app_runtime'] = [
-            'label' => __( 'WP Apps shared runtime', 'wp-app' ),
-            'test'  => static function () {
-                return [
-                    'label'       => __( 'Review the shared WP Apps runtime', 'wp-app' ),
-                    'status'      => wp_app_recovery_isolated_request() ? 'recommended' : 'good',
-                    'badge'       => [
-						'label' => __( 'WP Apps', 'wp-app' ),
-						'color' => 'blue',
-					],
-                    'description' => '<p>' . esc_html__( 'Choose the shared runtime in the WP Apps tab. Changes affect all apps and visitors.', 'wp-app' ) . '</p>',
-                    'actions'     => '<a href="' . esc_url( admin_url( 'site-health.php?tab=wp-app-runtime' ) ) . '">' . esc_html__( 'Choose the shared runtime', 'wp-app' ) . '</a>',
-                    'test'        => 'wp_app_runtime',
-                ];
-            },
-        ];
-        return $tests;
-    }
-);
 add_action(
     'site_health_tab_content',
     static function ( $tab ) {

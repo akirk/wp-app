@@ -185,6 +185,10 @@ jobs:
         env:
           WPAPPS_ISOLATED_TESTS: '1'
         run: wp --path=/tmp/wordpress --skip-plugins eval-file "$GITHUB_WORKSPACE/tests/integration/runtime-recovery.php"
+      - name: Diagnose a newer runtime loaded by a legacy bootstrap
+        env:
+          WPAPPS_ISOLATED_TESTS: '1'
+        run: wp --path=/tmp/wordpress --skip-plugins eval-file "$GITHUB_WORKSPACE/tests/integration/runtime-recovery.php" legacy
       - name: Recover from a broken shared runtime in the browser
         run: NODE_PATH=/tmp/reporting-browser/node_modules node tests/integration/runtime-recovery-browser.cjs
       - uses: actions/upload-artifact@v4

@@ -79,15 +79,16 @@
         if ( ! is_string( $vendor ) || ! preg_match( '#^[a-z0-9._-]+(?:/[a-z0-9._-]+)*$#i', $vendor ) || false !== strpos( $vendor, '..' ) ) {
             continue;
         }
-        $candidate       = $directory . '/' . $vendor . '/akirk/wp-app';
-        $candidate_files = $read_files( $candidate );
+        $candidate         = $directory . '/' . $vendor . '/akirk/wp-app';
+        $candidate_files   = $read_files( $candidate );
+        $candidate_version = $read_version( $candidate );
         if ( ! is_dir( $candidate ) || ! is_file( $plugin_root . $plugin ) ) {
             continue;
         }
         $status               = isset( $paused[ explode( '/', $plugin )[0] ] ) ? 'paused' : ( $candidate_files ? 'available' : 'incomplete' );
         $providers[ $plugin ] = [
 			'path'    => $candidate,
-			'version' => $read_version( $candidate ),
+			'version' => $candidate_version,
 			'status'  => $status,
 		];
         if ( realpath( $candidate ) === realpath( $current ) && '' === $chosen ) {
@@ -98,6 +99,7 @@
         }
         if ( $plugin === $selected ) {
             $winner   = $candidate;
+            $version  = $candidate_version;
             $files    = $candidate_files;
             $explicit = true;
             $chosen   = $plugin;
@@ -117,7 +119,6 @@
                 break;
             }
         }
-        $candidate_version = $read_version( $candidate );
         if ( $stable && '' !== $major && preg_match( '/^' . $major . '\.\d+\.\d+$/', $candidate_version ) && version_compare( $candidate_version, $version, '>' ) ) {
             $winner  = $candidate;
             $version = $candidate_version;
@@ -129,7 +130,7 @@
 
     $GLOBALS['wp_app_runtime'] = [
         'provider'  => $chosen,
-        'version'   => $read_version( $winner ),
+        'version'   => $version,
         'path'      => $winner,
         'reason'    => 'first' === $selected ? 'configuration: first loaded' : $reason,
         'requested' => $selected,

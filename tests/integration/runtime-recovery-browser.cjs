@@ -22,25 +22,27 @@ const bootstrap = '/tmp/wordpress/wp-content/plugins/runtime-early/vendor/akirk/
         await page.locator('#user_login').fill('admin');
         await page.locator('#user_pass').fill('isolated-test-password');
         await Promise.all([page.waitForURL('**/wp-admin/**'), page.locator('#wp-submit').click()]);
-        // Check the bundled Settings integration without the optional companion.
+        // Site Health keeps diagnostics and links to the existing settings editor.
         fs.renameSync(mu, mu + '.disabled');
-        await page.goto(root + '/wp-admin/site-health.php');
-        await Promise.all([page.waitForNavigation(), page.getByRole('navigation', { name: 'Secondary menu' }).getByRole('link', { name: 'WP Apps', exact: true }).click()]);
-        await page.getByRole('heading', { name: 'WP Apps shared runtime', exact: true }).waitFor({ state: 'visible' });
+        const initial = await (await visitor.request.get(report)).json();
+        const repair = await page.evaluate(html => {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            return doc.querySelector('a').href;
+        }, initial.health_action);
+        assert(repair.endsWith('options-general.php?page=wp-apps&tab=general#wp-app-provider'), 'Site Health must reuse the existing provider editor');
+        await page.goto(root + '/wp-admin/site-health.php?tab=debug');
+        await page.getByRole('button', { name: /WP Apps runtime/ }).click();
+        assert(await page.getByText('Runtime version', { exact: true }).isVisible(), 'Site Health must expose runtime diagnostics');
+        await page.goto(repair);
+        const normalProvider = page.locator('#wp-app-provider');
+        const normalSave = page.locator('[data-wp-app-settings-form] input[type=submit]');
+        await normalProvider.selectOption('runtime-early/runtime-early.php');
+        await Promise.all([page.waitForNavigation(), normalSave.click()]);
+        assert((await (await visitor.request.get(report)).json()).version === '2.0.0', 'The existing editor must persist a provider for visitors');
+        await normalProvider.selectOption('runtime-newer/runtime-newer.php');
+        await Promise.all([page.waitForNavigation(), normalSave.click()]);
         const originalOptions = JSON.parse(wp(['option', 'get', 'wp_app_masterbar_settings', '--format=json']));
         delete originalOptions.provider;
-        const provider = page.locator('select[name=provider]');
-        const save = page.getByRole('button', { name: 'Save provider for this site' });
-        await provider.selectOption('runtime-early/runtime-early.php');
-        await Promise.all([page.waitForNavigation(), save.click()]);
-        assert((await (await visitor.request.get(report)).json()).version === '2.0.0', 'The saved provider must take effect for visitors');
-        const nonce = await page.locator('input[name=_wpnonce]').inputValue();
-        const badNonce = await admin.request.post(root + '/wp-admin/admin-post.php', { form: { action: 'wp_app_runtime_provider', provider: '', _wpnonce: 'invalid' } });
-        assert(badNonce.status() === 403, 'Invalid nonces must not change providers');
-        const unavailable = await admin.request.post(root + '/wp-admin/admin-post.php', { form: { action: 'wp_app_runtime_provider', provider: '../missing.php', _wpnonce: nonce } });
-        assert(unavailable.status() === 400, 'Unavailable or traversal providers must be rejected');
-        await provider.selectOption('runtime-newer/runtime-newer.php');
-        await Promise.all([page.waitForNavigation(), save.click()]);
         fs.renameSync(mu + '.disabled', mu);
         fs.copyFileSync(path.join(__dirname, '../fixtures/legacy-provider-bootstrap.php'), bootstrap);
         // A configuration pin must work before even the historical bootstrap runs.
@@ -52,8 +54,15 @@ const bootstrap = '/tmp/wordpress/wp-content/plugins/runtime-early/vendor/akirk/
         assert(firstPin.version === '2.0.0', 'The companion must honor a first-copy pin before a legacy bootstrap: ' + JSON.stringify(firstPin));
         wp(['config', 'delete', 'WP_APP_RUNTIME_PROVIDER']);
         assert((await (await visitor.request.get(report)).json()).version === '2.9.0', 'The companion must load the saved provider before a legacy bootstrap');
-        // Also save through the companion while the normal runtime and sanitizer are loaded.
+        // Only the independent companion needs its own emergency editor.
         await page.goto(control);
+        const provider = page.locator('select[name=provider]');
+        const save = page.getByRole('button', { name: 'Save provider for this site' });
+        const nonce = await page.locator('input[name=_wpnonce]').inputValue();
+        const badNonce = await admin.request.post(root + '/wp-admin/admin-post.php', { form: { action: 'wp_app_runtime_provider', provider: '', _wpnonce: 'invalid' } });
+        assert(badNonce.status() === 403, 'Invalid nonces must not change providers');
+        const unavailable = await admin.request.post(root + '/wp-admin/admin-post.php', { form: { action: 'wp_app_runtime_provider', provider: '../missing.php', _wpnonce: nonce } });
+        assert(unavailable.status() === 400, 'Unavailable or traversal providers must be rejected');
         await provider.selectOption('runtime-early/runtime-early.php');
         await Promise.all([page.waitForNavigation(), save.click()]);
         assert((await (await visitor.request.get(report)).json()).version === '2.0.0', 'The normal companion controls must persist the same site-wide option');
@@ -88,7 +97,7 @@ const bootstrap = '/tmp/wordpress/wp-content/plugins/runtime-early/vendor/akirk/
         await page.setViewportSize({ width: 390, height: 844 });
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Site Health controls must fit mobile screens');
         await page.screenshot({ path: '/tmp/runtime-recovery-mobile.png', fullPage: true });
-        console.log('Site Health recovery passed: bundled controls, legacy pinning, independent fatal recovery, capability and nonce checks, site-wide persistence.');
+        console.log('Site Health recovery passed: existing provider editor, Info diagnostics, legacy pinning, independent fatal recovery, capability and nonce checks, site-wide persistence.');
     } catch (error) {
         if (page) await page.screenshot({ path: '/tmp/runtime-recovery-failure.png', fullPage: true });
         throw error;

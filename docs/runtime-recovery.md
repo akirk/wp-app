@@ -1,8 +1,8 @@
 # Shared runtime diagnostics and recovery
 
-Every app uses one shared wp-app runtime in a request. **Tools > Site Health > WP Apps** shows the runtime provider, version, selection reason, and available providers. **Site Health > Info > WP Apps runtime** includes the filesystem path and identifies paused or incomplete copies for support reports.
+Every app uses one shared wp-app runtime in a request. **Tools > Site Health > Status** includes a WP Apps runtime check. Expand it and follow **Choose the shared runtime** to the existing **Settings > WP Apps** provider control. **Site Health > Info > WP Apps runtime** shows the loaded provider, version, filesystem path, selection reason, and alternatives for support reports. When an older bootstrap loads a newer runtime directly, diagnostics fall back to the loaded runtime and registered app metadata.
 
-An administrator can choose **Automatic** or a specific active provider in the WP Apps tab. This changes the same site-wide setting as **Settings > WP Apps** and takes effect for all apps and visitors on the next request. Saving requires an administrator capability and a valid nonce, and preserves unrelated WP Apps settings.
+An administrator can choose **Automatic** or a specific active provider in WP Apps settings. This existing site-wide setting takes effect for all apps and visitors on the next request. The optional MU companion below adds an independent emergency provider form to Site Health; its saves require an administrator capability and a valid nonce and update only the provider field, preserving other stored options.
 
 The loader excludes paused providers during WordPress Recovery Mode. It respects the filtered activation lists used by Health Check's troubleshooting mode, including network plugin filters. WordPress continues to handle fatal errors and recovery emails. An error in a consumer plugin can be caused by a runtime supplied by another plugin; compare the error's source file with Site Health's provider information.
 
@@ -36,7 +36,7 @@ The standalone [tools/wp-app-recovery.php](../tools/wp-app-recovery.php) is avai
    cp /path/to/downloaded/wp-app-recovery.php wp-content/mu-plugins/wp-app-recovery.php
    ```
 
-3. Open **Tools > Site Health > WP Apps**. The companion provides this tab even when an older bundled copy supplies the runtime.
+3. Open **Tools > Site Health > WP Apps**. The companion adds this emergency tab independently of the bundled library, even when an older copy supplies the runtime.
 
 During WordPress Recovery Mode, the companion skips regular plugins on Site Health requests and the provider-save handler. This keeps those controls independent of a broken runtime. Other requests and the saved plugin activation lists are unaffected. WordPress still enforces the normal login, capability, and nonce checks.
 

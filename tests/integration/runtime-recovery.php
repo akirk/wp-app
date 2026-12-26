@@ -24,6 +24,12 @@ if ( 'setup' === ( $args[0] ?? '' ) ) {
             }
             file_put_contents( $fixture_source . '/' . $file, $content );
         }
+        $assets = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $repository . '/assets', FilesystemIterator::SKIP_DOTS ) );
+        foreach ( $assets as $asset ) {
+            $destination = $fixture_source . '/assets/' . substr( $asset->getPathname(), strlen( $repository . '/assets/' ) );
+            wp_mkdir_p( dirname( $destination ) );
+            copy( $asset->getPathname(), $destination );
+        }
         $manifest['version'] = $fixture_version;
         file_put_contents( $fixture_source . '/composer.json', wp_json_encode( $manifest ) );
         $fixture_plugin = WP_PLUGIN_DIR . '/runtime-' . $fixture_name;
@@ -66,6 +72,28 @@ $assert = static function ( $condition, $message ) {
         throw new RuntimeException( $message );
     }
 };
+
+if ( 'legacy' === ( $args[0] ?? '' ) ) {
+    $bootstrap = WP_PLUGIN_DIR . '/runtime-early/vendor/akirk/wp-app/src/bootstrap.php';
+    $original  = file_get_contents( $bootstrap );
+    $settings  = get_option( 'wp_app_masterbar_settings', [] );
+    try {
+        copy( $repository . '/tests/fixtures/legacy-provider-bootstrap.php', $bootstrap );
+        update_option( 'wp_app_masterbar_settings', [ 'provider' => 'runtime-newer/runtime-newer.php' ] );
+        require_once WP_PLUGIN_DIR . '/runtime-early/runtime-early.php';
+        require_once WP_PLUGIN_DIR . '/runtime-newer/runtime-newer.php';
+        $assert( '2.9.0' === WP_APP_VERSION && ! isset( $GLOBALS['wp_app_runtime'] ), 'The legacy fixture must load the newer runtime without its bootstrap report.' );
+        $fields = WpApp\Settings::runtime_health_info( [] )['wp-app-runtime']['fields'];
+        $assert( '2.9.0' === $fields['version']['value'], 'Site Health must identify the runtime loaded by a legacy bootstrap.' );
+        $assert( 'runtime-newer/runtime-newer.php' === $fields['provider']['value'], 'Site Health must identify the provider loaded by the legacy bootstrap.' );
+        $assert( isset( $fields['runtime-early/runtime-early.php'], $fields['runtime-newer/runtime-newer.php'] ), 'Legacy diagnostics must retain both metadata-backed provider choices.' );
+        WP_CLI::success( 'Legacy bootstrap diagnostics retain the actual version, provider, and alternatives.' );
+    } finally {
+        file_put_contents( $bootstrap, $original );
+        update_option( 'wp_app_masterbar_settings', $settings );
+    }
+    return;
+}
 
 // A real recovery session stores a paused provider separately from active_plugins.
 define( 'WP_RECOVERY_MODE_SESSION_ID', 'wp-app-runtime-integration' );
