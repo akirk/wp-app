@@ -144,8 +144,27 @@ jobs:
           /tmp/reporting-browser/node_modules/.bin/playwright install chromium
           php -S localhost:8888 -t /tmp/wordpress > /tmp/reporting-preview-server.log 2>&1 &
           NODE_PATH=/tmp/reporting-browser/node_modules node tests/integration/reporting-browser.cjs
+      - name: Prepare real runtime recovery consumers
+        env:
+          WPAPPS_ISOLATED_TESTS: '1'
+        run: |
+          php tools/build-recovery.php
+          git diff --exit-code -- tools/wp-app-recovery.php
+          wp --path=/tmp/wordpress --skip-plugins eval-file "$GITHUB_WORKSPACE/tests/integration/runtime-recovery.php" setup
+          composer install --working-dir=/tmp/wordpress/wp-content/plugins/runtime-early --no-dev --no-interaction --no-progress --no-audit
+          composer install --working-dir=/tmp/wordpress/wp-content/plugins/runtime-newer --no-dev --no-interaction --no-progress --no-audit
+      - name: Verify runtime recovery regressions are detected
+        run: python3 tests/integration/runtime-recovery-regressions.py
+      - name: Exercise recovery exclusions and real login sessions
+        env:
+          WPAPPS_ISOLATED_TESTS: '1'
+        run: wp --path=/tmp/wordpress --skip-plugins eval-file "$GITHUB_WORKSPACE/tests/integration/runtime-recovery.php"
+      - name: Recover from a broken shared runtime in the browser
+        run: NODE_PATH=/tmp/reporting-browser/node_modules node tests/integration/runtime-recovery-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: reporting-settings-preview
-          path: /tmp/reporting-settings-*.png
+          path: |
+            /tmp/reporting-settings-*.png
+            /tmp/runtime-recovery-*.png

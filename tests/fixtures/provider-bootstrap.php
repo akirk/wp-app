@@ -18,6 +18,11 @@ $active   = [ 'early/early.php', 'selected/selected.php' ];
 $vendor   = 'custom-vendor' === $scenario ? 'lib/dependencies' : 'vendor';
 
 switch ( $scenario ) {
+    case 'configuration':
+        define( 'WP_APP_RUNTIME_PROVIDER', 'first' );
+        $provider = 'selected/selected.php';
+        $expected = 'early';
+        break;
     case 'override':
         $provider = 'early/early.php';
         $expected = 'early';
@@ -64,8 +69,9 @@ foreach ( $versions as $provider_slug => $version ) {
     $package                    = $root . '/' . $provider_slug . '/' . $vendor_dir . '/akirk/wp-app';
     $packages[ $provider_slug ] = $package;
     mkdir( $package . '/src/rest', 0777, true );
+    file_put_contents( $root . '/' . $provider_slug . '/' . $provider_slug . '.php', '<?php' );
     file_put_contents( $root . '/' . $provider_slug . '/composer.json', json_encode( [ 'config' => [ 'vendor-dir' => $vendor_dir ] ] ) );
-    foreach ( $manifest['autoload']['files'] as $file ) {
+    foreach ( array_merge( $manifest['autoload']['files'], [ 'src/class-runtime.php' ] ) as $file ) {
         $contents = file_get_contents( $source . '/' . $file );
         if ( 'src/functions.php' === $file ) {
             $contents = preg_replace( "/define\( 'WP_APP_VERSION', '[^']+' \)/", "define( 'WP_APP_VERSION', '" . $version . "' )", $contents );
