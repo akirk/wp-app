@@ -146,7 +146,14 @@ if ( ! class_exists( __NAMESPACE__ . '\Runtime', false ) ) {
             if ( ! class_exists( '\WP_Session_Tokens' ) || ! \WP_Session_Tokens::get_instance( $grant['user'] )->verify( $parts[2] ) ) {
                 return [];
             }
-            return $grant;
+            // Check stored roles directly: pluggable authentication and plugin capability
+            // filters are not available yet during MU/Composer bootstrap.
+            $user          = new \WP_User( $grant['user'] );
+            $administrator = ! empty( $user->allcaps['manage_options'] );
+            if ( is_multisite() && in_array( $user->user_login, get_super_admins(), true ) ) {
+                $administrator = true;
+            }
+            return $administrator ? $grant : [];
         }
 
         /** Configuration has precedence over session trials and saved settings. */
