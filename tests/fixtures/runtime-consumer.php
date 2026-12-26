@@ -19,8 +19,10 @@ add_action(
                 'permission_callback' => '__return_true',
                 'callback'            => static function () {
                     return [
-						'version' => WP_APP_VERSION,
-						'report'  => $GLOBALS['wp_app_runtime'] ?? [],
+						'version'         => WP_APP_VERSION,
+                        'configured'      => defined( 'WP_APP_RUNTIME_PROVIDER' ) ? WP_APP_RUNTIME_PROVIDER : null,
+                        'opcache_enabled' => function_exists( 'opcache_get_status' ) && false !== opcache_get_status( false ),
+						'report'          => $GLOBALS['wp_app_runtime'] ?? [],
 					];
                 },
             ]
