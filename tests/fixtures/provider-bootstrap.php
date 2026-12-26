@@ -71,7 +71,7 @@ foreach ( $versions as $provider_slug => $version ) {
     mkdir( $package . '/src/rest', 0777, true );
     file_put_contents( $root . '/' . $provider_slug . '/' . $provider_slug . '.php', '<?php' );
     file_put_contents( $root . '/' . $provider_slug . '/composer.json', json_encode( [ 'config' => [ 'vendor-dir' => $vendor_dir ] ] ) );
-    foreach ( array_merge( $manifest['autoload']['files'], [ 'src/class-runtime.php' ] ) as $file ) {
+    foreach ( $manifest['autoload']['files'] as $file ) {
         $contents = file_get_contents( $source . '/' . $file );
         if ( 'src/functions.php' === $file ) {
             $contents = preg_replace( "/define\( 'WP_APP_VERSION', '[^']+' \)/", "define( 'WP_APP_VERSION', '" . $version . "' )", $contents );
