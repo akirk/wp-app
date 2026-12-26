@@ -36,11 +36,15 @@ const bootstrap = '/tmp/wordpress/wp-content/plugins/runtime-early/vendor/akirk/
         await page.goto(repair);
         const normalProvider = page.locator('#wp-app-provider');
         const normalSave = page.locator('[data-wp-app-settings-form] input[type=submit]');
-        await normalProvider.selectOption('runtime-early/runtime-early.php');
-        await Promise.all([page.waitForNavigation(), normalSave.click()]);
+        await Promise.all([
+            page.waitForResponse(response => response.url().endsWith('/wp-admin/options.php') && response.request().method() === 'POST'),
+            normalProvider.selectOption('runtime-early/runtime-early.php').then(() => normalSave.click()),
+        ]);
         assert((await (await visitor.request.get(report)).json()).version === '2.0.0', 'The existing editor must persist a provider for visitors');
-        await normalProvider.selectOption('runtime-newer/runtime-newer.php');
-        await Promise.all([page.waitForNavigation(), normalSave.click()]);
+        await Promise.all([
+            page.waitForResponse(response => response.url().endsWith('/wp-admin/options.php') && response.request().method() === 'POST'),
+            normalProvider.selectOption('runtime-newer/runtime-newer.php').then(() => normalSave.click()),
+        ]);
         const originalOptions = JSON.parse(wp(['option', 'get', 'wp_app_masterbar_settings', '--format=json']));
         delete originalOptions.provider;
         fs.renameSync(mu + '.disabled', mu);
