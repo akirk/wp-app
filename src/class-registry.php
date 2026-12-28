@@ -197,7 +197,7 @@ class Registry {
     public static function protect_anonymous_app_request() {
         $app_path = get_query_var( 'wp_app_path' );
         if ( is_string( $app_path ) && isset( self::$apps[ $app_path ] ) ) {
-            self::$apps[ $app_path ]->protect_anonymous_app_request();
+            self::$apps[ $app_path ]->protect_anonymous_app_request( get_query_var( 'wp_app_request', '' ) );
         }
     }
 

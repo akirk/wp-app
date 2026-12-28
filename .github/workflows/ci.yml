@@ -96,6 +96,30 @@ jobs:
         env:
           WPAPPS_ISOLATED_TESTS: '1'
         run: wp --path=/tmp/wordpress eval-file "$GITHUB_WORKSPACE/tests/integration/login-landing.php"
+      - name: Resolve anonymous app access before site login gates
+        env:
+          WPAPPS_ISOLATED_TESTS: '1'
+        run: wp --path=/tmp/wordpress eval-file "$GITHUB_WORKSPACE/tests/integration/early-access.php"
+      - name: Verify the early access regression is detected
+        env:
+          WPAPPS_ISOLATED_TESTS: '1'
+        run: |
+          router_copy=$(mktemp)
+          cp src/class-router.php "$router_copy"
+          trap 'cp "$router_copy" src/class-router.php; rm "$router_copy"' EXIT
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          router = Path('src/class-router.php')
+          source = router.read_text()
+          early_guard = 'if ( ! empty( $this->required_capability ) && ! is_user_logged_in() ) {'
+          assert source.count(early_guard) == 1
+          router.write_text(source.replace(early_guard, early_guard.replace(' ) {', " && '404' === Settings::get_anonymous_access() ) {")))
+          PYTHON
+          if wp --path=/tmp/wordpress eval-file "$GITHUB_WORKSPACE/tests/integration/early-access.php" > /tmp/early-access-regression.log 2>&1; then
+            echo 'The HTTP test failed to detect a snippet intercepted by the site login gate.'
+            exit 1
+          fi
+          grep -F 'The app snippet and its additions must render before the site login gate: /books/ (302,' /tmp/early-access-regression.log
       - name: Exercise manual rewrite flush nonce
         env:
           WPAPPS_ISOLATED_TESTS: '1'
