@@ -68,26 +68,29 @@ class Matrix:
             declared = version(source)
             if name != 'candidate' and declared != name.removeprefix('v'):
                 raise RuntimeError('Pinned release version mismatch: ' + name)
-            bundle = self.work / 'bundles' / name
-            bundle.mkdir(parents=True)
-            # Composer's path-repository version metadata is supplied by the build,
-            # just as a release tag would supply it. Historical sources/manifests
-            # and the candidate's PHP version constant remain untouched.
-            (bundle / 'composer.json').write_text(json.dumps({
-                'name': 'wp-app-tests/release-consumer', 'version': '1.0.0',
-                'require': {'akirk/wp-app': declared},
-                'repositories': {
-                    'bundle': {'type': 'path', 'url': str(source), 'options': {
-                        'symlink': False, 'versions': {'akirk/wp-app': declared}}},
-                    'packagist.org': False,
-                },
-            }))
-            shutil.copy2(CONSUMER, bundle / 'main.php')
-            command(['composer', 'install', '--working-dir=' + str(bundle), '--no-dev', '--no-plugins', '--no-scripts', '--no-interaction', '--no-progress'])
-            installed = json.loads((bundle / 'vendor/composer/installed.json').read_text())['packages']
-            if len(installed) != 1 or installed[0]['name'] != 'akirk/wp-app' or installed[0]['version'].lstrip('v') != declared:
-                raise RuntimeError('Composer installed an unexpected package: ' + name)
-            self.packages[name] = {**metadata, 'version': declared, 'bundle': bundle, 'reference': reference}
+            bundles = {}
+            for slot in ['compat-a', 'compat-b', 'compat-c']:
+                bundle = self.work / 'bundles' / name / slot
+                bundle.mkdir(parents=True)
+                # Each consumer has its own Composer initialization class, as
+                # independently built plugins do, even with identical libraries.
+                (bundle / 'composer.json').write_text(json.dumps({
+                    'name': 'wp-app-tests/' + slot, 'version': '1.0.0',
+                    'config': {'autoloader-suffix': 'WpAppRelease' + slot.replace('-', '_')},
+                    'require': {'akirk/wp-app': declared},
+                    'repositories': {
+                        'bundle': {'type': 'path', 'url': str(source), 'options': {
+                            'symlink': False, 'versions': {'akirk/wp-app': declared}}},
+                        'packagist.org': False,
+                    },
+                }))
+                shutil.copy2(CONSUMER, bundle / 'main.php')
+                command(['composer', 'install', '--working-dir=' + str(bundle), '--no-dev', '--no-plugins', '--no-scripts', '--no-interaction', '--no-progress'])
+                installed = json.loads((bundle / 'vendor/composer/installed.json').read_text())['packages']
+                if len(installed) != 1 or installed[0]['name'] != 'akirk/wp-app' or installed[0]['version'].lstrip('v') != declared:
+                    raise RuntimeError('Composer installed an unexpected package: ' + name)
+                bundles[slot] = bundle
+            self.packages[name] = {**metadata, 'version': declared, 'bundles': bundles, 'reference': reference}
             print('Prepared', name, declared, reference, 'with', len(manifest['autoload']['files']), 'original autoload files', flush=True)
 
     def install(self, mapping):
@@ -98,7 +101,7 @@ class Matrix:
             if self.slots.get(slot) == package:
                 continue
             shutil.rmtree(self.plugins / slot, ignore_errors=True)
-            shutil.copytree(self.packages[package]['bundle'], self.plugins / slot)
+            shutil.copytree(self.packages[package]['bundles'][slot], self.plugins / slot)
         self.slots = dict(mapping)
 
     def automatic_winner(self, order):
@@ -200,7 +203,7 @@ def main():
         finally:
             args.report.parent.mkdir(parents=True, exist_ok=True)
             args.report.write_text(json.dumps({
-                'packages': {name: {key: value for key, value in item.items() if key != 'bundle'} for name, item in matrix.packages.items()},
+                'packages': {name: {key: value for key, value in item.items() if key != 'bundles'} for name, item in matrix.packages.items()},
                 'extended': args.extended, 'results': matrix.results,
             }, indent=2))
             matrix.mu.unlink(missing_ok=True)
