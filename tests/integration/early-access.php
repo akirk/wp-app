@@ -5,6 +5,7 @@ if ( '1' !== getenv( 'WPAPPS_ISOLATED_TESTS' ) || ! defined( 'WP_CLI' ) || ! WP_
 }
 require_once dirname( __DIR__, 2 ) . '/vendor/autoload.php';
 $settings = get_option( WpApp\Settings::OPTION, [] );
+$permalinks = get_option( 'permalink_structure' );
 $fixture = WPMU_PLUGIN_DIR . '/wp-app-early-access-test.php';
 if ( file_exists( $fixture ) ) {
     throw new RuntimeException( 'The app access fixture must not overwrite an existing plugin.' );
@@ -12,7 +13,11 @@ if ( file_exists( $fixture ) ) {
 wp_mkdir_p( WPMU_PLUGIN_DIR );
 file_put_contents( $fixture, '<?php require ' . var_export( dirname( __DIR__ ) . '/fixtures/early-access-app.php', true ) . ';' );
 new WpApp\WpApp( '', 'books', [ 'app_url' => 'https://example.org/books/' ] );
+$GLOBALS['wp_rewrite']->set_permalink_structure( '/%postname%/' );
 flush_rewrite_rules( false );
+if ( ! isset( get_option( 'rewrite_rules' )['^books/?$'] ) ) {
+    throw new RuntimeException( 'The disposable site must resolve the app rewrite rule.' );
+}
 $log = tempnam( sys_get_temp_dir(), 'wp-app-early-access-' );
 $server = null;
 try {
@@ -50,7 +55,7 @@ try {
             $location = wp_remote_retrieve_header( $response, 'location' );
             if ( 'landing' === $choice ) {
                 if ( 200 !== $status || false === strpos( $body, 'id="books-addition"' ) || false === strpos( $body, 'wp-app-landing-intro' ) || false !== strpos( $body, 'id="wpadminbar"' ) ) {
-                    throw new RuntimeException( 'The app snippet and its additions must render before the site login gate: ' . $path . ' (' . $status . ').' );
+                    throw new RuntimeException( 'The app snippet and its additions must render before the site login gate: ' . $path . ' (' . $status . ', ' . $location . ').' );
                 }
             } elseif ( '404' === $choice ) {
                 if ( 404 !== $status || $location || false !== strpos( $body, 'wp-login.php' ) || false !== strpos( $body, 'books-addition' ) ) {
@@ -76,5 +81,6 @@ try {
     unlink( $fixture );
     unlink( $log );
     update_option( WpApp\Settings::OPTION, $settings );
+    $GLOBALS['wp_rewrite']->set_permalink_structure( $permalinks );
     flush_rewrite_rules( false );
 }
