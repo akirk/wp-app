@@ -138,11 +138,14 @@ class Router {
     }
 
     /**
-     * Stop anonymous requests to a private app before canonical redirects.
+     * Resolve anonymous access to private apps before site-wide login redirects.
+     *
+     * @param string $request_path Current request path within the app.
      */
-    public function protect_anonymous_app_request() {
-        if ( ! empty( $this->required_capability ) && ! is_user_logged_in() && '404' === Settings::get_anonymous_access() ) {
-            $this->deny_anonymous_access();
+    public function protect_anonymous_app_request( $request_path = '' ) {
+        if ( ! empty( $this->required_capability ) && ! is_user_logged_in() ) {
+            $this->handle_unauthorized_access( $request_path );
+            exit;
         }
     }
 
@@ -296,8 +299,6 @@ class Router {
      * Handle internal app routing and 404s
      */
     private function handle_app_request( $request_path ) {
-        $this->protect_anonymous_app_request();
-
         // Check capability requirements first
         if ( ! $this->check_access_permission( $request_path ) ) {
             $this->handle_unauthorized_access( $request_path );

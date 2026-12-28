@@ -121,8 +121,6 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
 
     public static function allowedRequests() {
         return [
-            [ [], false, 'private-app' ],
-            [ [ 'anonymous_access' => 'invalid' ], false, 'private-app' ],
             [ [ 'anonymous_access' => '404' ], true, 'private-app' ],
             [ [ 'anonymous_access' => '404' ], false, 'other-app' ],
             [ [ 'anonymous_access' => '404' ], false, '' ],
@@ -278,10 +276,10 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
      */
     public function test_login_redirect_preserves_deep_link_and_optional_app_context( $config, $context ) {
         $GLOBALS['__wp_app_test_options'][ Settings::OPTION ] = Settings::sanitize_settings( [ 'login_behavior' => 'redirect' ] );
-        $app    = new WpApp( '', 'private-app', $config );
-        $router = $app->get_router();
+        new WpApp( '', 'private-app', $config );
+        $GLOBALS['wp_query']->query_vars = [ 'wp_app_path' => 'private-app', 'wp_app_request' => 'recipe/123' ];
         try {
-            $router->handle_app_request_directly( 'recipe/123' );
+            do_action( 'template_redirect' );
             $this->fail( 'Expected login redirect.' );
         } catch ( \RuntimeException $exception ) {
             $this->assertSame( 'Login redirect', $exception->getMessage() );
