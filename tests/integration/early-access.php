@@ -1,0 +1,80 @@
+<?php
+/** Exercise anonymous app policy before a site-wide login gate in real HTTP requests. */
+if ( '1' !== getenv( 'WPAPPS_ISOLATED_TESTS' ) || ! defined( 'WP_CLI' ) || ! WP_CLI ) {
+    throw new RuntimeException( 'This test requires an isolated WordPress site.' );
+}
+require_once dirname( __DIR__, 2 ) . '/vendor/autoload.php';
+$settings = get_option( WpApp\Settings::OPTION, [] );
+$fixture = WPMU_PLUGIN_DIR . '/wp-app-early-access-test.php';
+if ( file_exists( $fixture ) ) {
+    throw new RuntimeException( 'The app access fixture must not overwrite an existing plugin.' );
+}
+wp_mkdir_p( WPMU_PLUGIN_DIR );
+file_put_contents( $fixture, '<?php require ' . var_export( dirname( __DIR__ ) . '/fixtures/early-access-app.php', true ) . ';' );
+new WpApp\WpApp( '', 'books', [ 'app_url' => 'https://example.org/books/' ] );
+flush_rewrite_rules( false );
+$log = tempnam( sys_get_temp_dir(), 'wp-app-early-access-' );
+$server = null;
+try {
+    $server = proc_open(
+        [ PHP_BINARY, '-S', '127.0.0.1:8891', '-t', ABSPATH ],
+        [ 0 => [ 'pipe', 'r' ], 1 => [ 'file', $log, 'a' ], 2 => [ 'file', $log, 'a' ] ],
+        $pipes,
+        ABSPATH
+    );
+    if ( ! is_resource( $server ) ) {
+        throw new RuntimeException( 'Could not start the disposable WordPress HTTP server.' );
+    }
+    fclose( $pipes[0] );
+    $base = 'http://127.0.0.1:8891';
+    for ( $attempt = 0; $attempt < 50; ++$attempt ) {
+        $response = wp_remote_get( $base . '/', [ 'redirection' => 0, 'timeout' => 2 ] );
+        if ( ! is_wp_error( $response ) ) {
+            break;
+        }
+        usleep( 100000 );
+    }
+    $request = function ( $path ) use ( $base ) {
+        $response = wp_remote_get( $base . $path, [ 'redirection' => 0, 'timeout' => 10 ] );
+        if ( is_wp_error( $response ) ) {
+            throw new RuntimeException( $response->get_error_message() );
+        }
+        return $response;
+    };
+    foreach ( [ 'landing', 'redirect', 'redirect_plain', '404' ] as $choice ) {
+        update_option( WpApp\Settings::OPTION, WpApp\Settings::sanitize_settings( [ 'login_behavior' => $choice ] ) );
+        foreach ( [ '/books/', '/books/deep/link/' ] as $path ) {
+            $response = $request( $path );
+            $status = wp_remote_retrieve_response_code( $response );
+            $body = wp_remote_retrieve_body( $response );
+            $location = wp_remote_retrieve_header( $response, 'location' );
+            if ( 'landing' === $choice ) {
+                if ( 200 !== $status || false === strpos( $body, 'id="books-addition"' ) || false === strpos( $body, 'wp-app-landing-intro' ) || false !== strpos( $body, 'id="wpadminbar"' ) ) {
+                    throw new RuntimeException( 'The app snippet and its additions must render before the site login gate: ' . $path . ' (' . $status . ').' );
+                }
+            } elseif ( '404' === $choice ) {
+                if ( 404 !== $status || $location || false !== strpos( $body, 'wp-login.php' ) || false !== strpos( $body, 'books-addition' ) ) {
+                    throw new RuntimeException( 'Anonymous 404 must hide login links and app additions.' );
+                }
+            } elseif ( 302 !== $status || false === strpos( $location, 'redirect_to=' ) || ( 'redirect' === $choice ) !== ( false !== strpos( $location, 'wp_app=books' ) ) ) {
+                throw new RuntimeException( 'The app login policy must preserve its destination and optional context: ' . $choice . '.' );
+            }
+        }
+    }
+    foreach ( [ '/', '/books-other/' ] as $path ) {
+        $response = $request( $path );
+        if ( 302 !== wp_remote_retrieve_response_code( $response ) || false === strpos( wp_remote_retrieve_header( $response, 'location' ), 'wp-login.php' ) ) {
+            throw new RuntimeException( 'Non-app requests must still reach the site-wide login gate.' );
+        }
+    }
+    WP_CLI::success( 'App snippet, contextual/plain login redirects and 404 resolve before the site login gate; non-app requests remain protected.' );
+} finally {
+    if ( is_resource( $server ) ) {
+        proc_terminate( $server );
+        proc_close( $server );
+    }
+    unlink( $fixture );
+    unlink( $log );
+    update_option( WpApp\Settings::OPTION, $settings );
+    flush_rewrite_rules( false );
+}

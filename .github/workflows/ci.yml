@@ -96,6 +96,10 @@ jobs:
         env:
           WPAPPS_ISOLATED_TESTS: '1'
         run: wp --path=/tmp/wordpress eval-file "$GITHUB_WORKSPACE/tests/integration/login-landing.php"
+      - name: Resolve anonymous app access before site login gates
+        env:
+          WPAPPS_ISOLATED_TESTS: '1'
+        run: wp --path=/tmp/wordpress eval-file "$GITHUB_WORKSPACE/tests/integration/early-access.php"
       - name: Exercise manual rewrite flush nonce
         env:
           WPAPPS_ISOLATED_TESTS: '1'
