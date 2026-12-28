@@ -51,3 +51,5 @@ Then open `/wp-admin/site-health.php`. This explicitly isolates Site Health and 
 The companion honors an explicit provider or `first` configuration override before ordinary and network plugin bootstraps. This supports a manual recovery pin even when an older bootstrap would otherwise win. Automatic newest-version selection remains the bundled bootstrap's responsibility. The provider must have a supported Composer file manifest and bootstrap. Other MU plugins, drop-ins, and theme failures remain outside the companion's recovery scope; WP-CLI retains its own plugin-loading controls.
 
 To update the companion, download a reviewed replacement separately and replace only `wp-content/mu-plugins/wp-app-recovery.php`. To remove it, delete that file and temporary recovery constants. The saved site-wide provider choice remains in effect through supported bundled loaders. No files are generated and no framework class is required by the companion's Site Health controls.
+
+See [Release compatibility and upgrade CI](release-compatibility.md) for the actual historical-package matrix and its expected load-order behavior.
