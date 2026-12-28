@@ -167,7 +167,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--wordpress', type=Path, default=Path('/tmp/wordpress-release'))
     parser.add_argument('--report', type=Path, default=Path('/tmp/wp-app-release-compatibility.json'))
-    parser.add_argument('--extended', action='store_true', default=os.environ.get('GITHUB_EVENT_NAME') == 'schedule')
+    parser.add_argument('--extended', action='store_true', default=os.environ.get('GITHUB_EVENT_NAME') == 'schedule' or os.environ.get('WP_APP_RELEASE_EXTENDED') == 'true')
     args = parser.parse_args()
     if os.environ.get('WPAPPS_ISOLATED_TESTS') != '1':
         raise RuntimeError('Requires WPAPPS_ISOLATED_TESTS=1 and disposable WordPress.')

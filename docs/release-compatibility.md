@@ -31,7 +31,7 @@ Every request starts a fresh, opcache-enabled PHP process and boots WordPress no
 
 The checks verify the runtime version, class/function origins, asset URLs, raw app settings, an application table row, WordPress post content, and denied/authorized internal REST requests through the app access policy. Upgrade verification retains data from the earlier process and does not reseed it. The fixture exercises the shared App/Storage contract, not every consumer plugin's custom migrations or templates.
 
-Scheduled runs expand the three-plugin cases to every pair of historical releases plus the candidate: 78 checks with the initial pins. All cases share one disposable WordPress installation and database, while PHP declarations are isolated per request. A JSON artifact records source commits, versions, each successful scenario, and supplemental legacy origins. A failed request fails the job.
+Scheduled runs expand the three-plugin cases to every pair of historical releases plus the candidate: 78 checks with the initial pins. Manual workflow dispatch can select the same expanded matrix with the `extended_release_matrix` input. All cases share one disposable WordPress installation and database, while PHP declarations are isolated per request. A JSON artifact records source commits, versions, each successful scenario, and supplemental legacy origins. A failed request fails the job.
 
 ## Maintenance
 
