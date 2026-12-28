@@ -17,7 +17,7 @@ $log = tempnam( sys_get_temp_dir(), 'wp-app-early-access-' );
 $server = null;
 try {
     $server = proc_open(
-        [ PHP_BINARY, '-S', '127.0.0.1:8891', '-t', ABSPATH ],
+        [ PHP_BINARY, '-S', 'localhost:8888', '-t', ABSPATH ],
         [ 0 => [ 'pipe', 'r' ], 1 => [ 'file', $log, 'a' ], 2 => [ 'file', $log, 'a' ] ],
         $pipes,
         ABSPATH
@@ -26,7 +26,7 @@ try {
         throw new RuntimeException( 'Could not start the disposable WordPress HTTP server.' );
     }
     fclose( $pipes[0] );
-    $base = 'http://127.0.0.1:8891';
+    $base = 'http://localhost:8888';
     for ( $attempt = 0; $attempt < 50; ++$attempt ) {
         $response = wp_remote_get( $base . '/', [ 'redirection' => 0, 'timeout' => 2 ] );
         if ( ! is_wp_error( $response ) ) {
