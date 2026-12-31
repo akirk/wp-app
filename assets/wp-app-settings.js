@@ -1,10 +1,52 @@
 (function () {
+    function initializeMember(form, config) {
+        const state = form.closest('.wp-app-member').querySelector('[data-allowed]');
+        const status = form.querySelector('[role="status"]');
+        const choices = form.querySelector('fieldset');
+        const save = form.querySelector('button');
+        const selected = () => choices.querySelector(':checked');
+        let saved = selected().value;
+        save.hidden = true;
+        form.addEventListener('change', () => {
+            save.hidden = selected().value === saved;
+            status.textContent = '';
+        });
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const body = new FormData(form);
+            choices.disabled = save.disabled = true;
+            status.textContent = config.saving;
+            try {
+                const response = await fetch(config.ajaxUrl, { method: 'POST', body });
+                const result = await response.json();
+                if (!response.ok || !result.success) throw new Error();
+                saved = selected().value;
+                state.dataset.allowed = result.data.allowed ? '1' : '0';
+                state.textContent = result.data.label;
+                save.hidden = true;
+                status.textContent = config.saved;
+            } catch (_) {
+                status.textContent = config.permissionFailed;
+            } finally {
+                choices.disabled = save.disabled = false;
+                if (document.activeElement === document.body) selected().focus({ preventScroll: true });
+            }
+        });
+    }
+
     function initialize() {
         const root = document.querySelector('[data-wp-app-config]');
         if (!root) return;
         const config = JSON.parse(root.dataset.wpAppConfig);
         const form = root.querySelector('[data-wp-app-settings-form]');
-        if (!form) return;
+        if (!form) {
+            root.querySelectorAll('[data-member-access]').forEach(member => initializeMember(member, config));
+            const active = root.querySelector('.wp-app-access nav [aria-current]');
+            if (active && active.parentElement.scrollWidth > active.parentElement.clientWidth) {
+                active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            }
+            return;
+        }
         const tabs = root.querySelectorAll('[data-settings-tab]');
         function selectTab(key) {
             tabs.forEach(tab => {

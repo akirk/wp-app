@@ -95,15 +95,22 @@ try {
         throw new RuntimeException( 'The permissions tab must render a nonce and an app selector.' );
     }
     foreach ( [ 'deny' => 403, 'default' => 404 ] as $decision => $expected ) {
-        $save = wp_remote_post( admin_url( 'admin-post.php' ), $options + [
+        $inline = 'deny' === $decision;
+        $save = wp_remote_post( admin_url( $inline ? 'admin-ajax.php' : 'admin-post.php' ), $options + [
             'body' => [
                 'action' => 'wp_app_permissions',
                 'user_id' => $admin_id,
                 '_wpnonce' => $nonce,
+                'permission_app' => 'books',
                 'permissions' => [ 'books' => $decision ],
             ],
         ] );
-        if ( 302 !== wp_remote_retrieve_response_code( $save ) || false === strpos( wp_remote_retrieve_header( $save, 'location' ), 'permissions_saved=1' ) ) {
+        if ( $inline ) {
+            $result = json_decode( wp_remote_retrieve_body( $save ), true );
+            if ( empty( $result['success'] ) || false !== $result['data']['allowed'] ) {
+                throw new RuntimeException( 'An inline denial must report that the user no longer has access.' );
+            }
+        } elseif ( 302 !== wp_remote_retrieve_response_code( $save ) || false === strpos( wp_remote_retrieve_header( $save, 'location' ), 'permissions_saved=1' ) ) {
             throw new RuntimeException( 'Saving permissions must return to the user editor.' );
         }
         $status = wp_remote_retrieve_response_code( wp_remote_get( $base . '/books/missing/', $options ) );

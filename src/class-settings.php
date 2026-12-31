@@ -29,6 +29,7 @@ class Settings {
         add_action( 'admin_init', [ __CLASS__, 'register_settings' ] );
         add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue_settings_assets' ] );
 
+        add_action( 'wp_ajax_wp_app_permissions', [ __CLASS__, 'save_permissions' ] );
         add_action( 'admin_post_wp_app_permissions', [ __CLASS__, 'save_permissions' ] );
         Reporting::init();
         self::$hooks_initialized = true;
@@ -660,21 +661,162 @@ class Settings {
             wp_die( esc_html__( 'You cannot change permissions for this user.', 'wp-app' ), '', [ 'response' => 403 ] );
         }
 
+        $apps = self::get_registered_apps();
+        if ( wp_doing_ajax() ) {
+            $selected = isset( $_POST['permission_app'] ) ? sanitize_text_field( wp_unslash( $_POST['permission_app'] ) ) : '';
+            if ( ! isset( $apps[ $selected ], $_POST['permissions'][ $selected ] ) ) {
+                wp_send_json_error( null, 400 );
+            }
+            $apps = [ $selected => $apps[ $selected ] ];
+        }
         $existing = get_user_option( self::PERMISSIONS, $user_id );
         $rules    = is_array( $existing ) ? $existing : [];
-        foreach ( self::get_registered_apps() as $path => $metadata ) {
+        foreach ( $apps as $path => $metadata ) {
             $decision = isset( $_POST['permissions'][ $path ] ) ? sanitize_key( wp_unslash( $_POST['permissions'][ $path ] ) ) : '';
             if ( 'default' === $decision ) {
                 unset( $rules[ $path ] );
             } elseif ( in_array( $decision, [ 'allow', 'deny' ], true ) ) {
                 $rules[ $path ] = $decision;
+            } elseif ( wp_doing_ajax() ) {
+                wp_send_json_error( null, 400 );
             }
         }
         if ( $rules !== $existing && ! update_user_option( $user_id, self::PERMISSIONS, $rules ) ) {
             wp_die( esc_html__( 'Could not save app permissions.', 'wp-app' ) );
         }
+        if ( wp_doing_ajax() ) {
+            $cap     = Registry::get_app_capabilities()[ $selected ] ?? null;
+            $allowed = self::member_has_access( $user_id, $cap, $rules[ $selected ] ?? 'default' );
+            wp_send_json_success(
+                [
+                    'allowed' => $allowed,
+                    'label'   => $allowed ? __( 'Has access', 'wp-app' ) : __( 'No access', 'wp-app' ),
+                ]
+            );
+        }
         wp_safe_redirect( admin_url( 'options-general.php?page=wp-apps&tab=permissions&user_id=' . $user_id . '&permissions_saved=1' ) );
         exit;
+    }
+
+    private static function render_app_permissions( $apps, $url, $search, $page ) {
+        if ( ! $apps ) {
+            echo esc_html__( 'No WpApp apps are currently registered.', 'wp-app' );
+            return;
+        }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only app selection.
+        $path  = isset( $_GET['permission_app'] ) ? sanitize_text_field( wp_unslash( $_GET['permission_app'] ) ) : '';
+        $path  = isset( $apps[ $path ] ) ? $path : array_key_first( $apps );
+        $cap   = Registry::get_app_capabilities()[ $path ] ?? null;
+        $names = [];
+        foreach ( $apps as $key => $metadata ) {
+            $title         = trim( self::get_app_settings( $key )['title'] );
+            $names[ $key ] = '' !== $title ? $title : ( $metadata['name'] ?? $key );
+        }
+        $users   = get_users(
+            [
+                'number'  => 21,
+                'offset'  => 20 * ( $page - 1 ),
+                'orderby' => 'login',
+                'search'  => '' === $search ? '' : '*' . $search . '*',
+            ]
+        );
+        $app_url = add_query_arg( 'permission_app', $path, $url );
+        ?>
+        <div class="wp-app-access">
+            <nav aria-label="<?php echo esc_attr__( 'Choose an app', 'wp-app' ); ?>">
+                <?php foreach ( $apps as $key => $metadata ) : ?>
+                    <a href="<?php echo esc_url( add_query_arg( 'permission_app', $key, $url ) ); ?>"<?php echo $key === $path ? ' aria-current="page"' : ''; ?>>
+                        <?php
+                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The shared icon builder escapes the markup.
+                        echo Masterbar::get_app_link_icon_html_for_app( $key, $metadata, $names[ $key ] );
+                        ?>
+                        <?php echo esc_html( $names[ $key ] ); ?>
+                    </a>
+                <?php endforeach; ?>
+            </nav>
+            <div class="wp-app-access-members">
+                <h2><?php echo esc_html( $names[ $path ] ); ?></h2>
+                <p>
+                    <?php if ( $cap ) : ?>
+                        <?php printf( /* translators: %s: WordPress capability. */ esc_html__( 'By default, users with the %s capability can open this app.', 'wp-app' ), '<code>' . esc_html( $cap ) . '</code>' ); ?>
+                    <?php else : ?>
+                        <?php echo esc_html__( 'This app is public. Deny only applies while the user is signed in.', 'wp-app' ); ?>
+                    <?php endif; ?>
+                    <?php echo esc_html__( 'Separate route and content checks still apply.', 'wp-app' ); ?>
+                </p>
+                <div class="wp-app-access-toolbar">
+                    <h3><?php echo esc_html__( 'User access', 'wp-app' ); ?></h3>
+                    <form method="get" action="<?php echo esc_url( admin_url( 'options-general.php' ) ); ?>">
+                        <input type="hidden" name="page" value="wp-apps">
+                        <input type="hidden" name="tab" value="permissions">
+                        <input type="hidden" name="permission_app" value="<?php echo esc_attr( $path ); ?>">
+                        <input type="search" name="s" aria-label="<?php esc_attr_e( 'Search users', 'wp-app' ); ?>" placeholder="<?php esc_attr_e( 'Search users', 'wp-app' ); ?>" value="<?php echo esc_attr( $search ); ?>">
+                        <button class="button"><?php echo esc_html__( 'Search', 'wp-app' ); ?></button>
+                    </form>
+                </div>
+                <?php
+                foreach ( array_slice( $users, 0, 20 ) as $user ) {
+                    self::render_member_access( $user, $path, $cap, $url );
+                }
+                if ( ! $users ) {
+                    echo esc_html__( 'No users found.', 'wp-app' );
+                }
+                $results = add_query_arg( 's', $search, $app_url );
+                if ( $page > 1 ) {
+                    echo '<a class="button" href="' . esc_url( add_query_arg( 'paged', $page - 1, $results ) ) . '">' . esc_html__( 'Previous', 'wp-app' ) . '</a> ';
+                }
+                if ( count( $users ) > 20 ) {
+                    echo '<a class="button" href="' . esc_url( add_query_arg( 'paged', $page + 1, $results ) ) . '">' . esc_html__( 'Next', 'wp-app' ) . '</a>';
+                }
+                ?>
+            </div>
+        </div>
+        <?php
+    }
+
+    private static function member_has_access( $user, $cap, $choice ) {
+        return 'allow' === $choice || ( 'default' === $choice && ( ! $cap || user_can( $user, $cap ) ) );
+    }
+
+    private static function render_member_access( $user, $path, $cap, $url ) {
+        $rules    = get_user_option( self::PERMISSIONS, $user->ID );
+        $choice   = $rules[ $path ] ?? 'default';
+        $allowed  = self::member_has_access( $user, $cap, $choice );
+        $editable = current_user_can( 'edit_user', $user->ID );
+        $choices  = [
+            'default' => __( 'Default', 'wp-app' ),
+            'allow'   => __( 'Allow', 'wp-app' ),
+            'deny'    => __( 'Deny', 'wp-app' ),
+        ];
+        ?>
+        <div class="wp-app-member">
+            <?php echo get_avatar( $user->ID, 36 ); ?>
+            <div class="wp-app-member-name">
+                <strong><?php echo esc_html( $user->display_name ); ?></strong>
+                <span><?php echo esc_html( '@' . $user->user_login ); ?></span>
+                <?php if ( $editable ) : ?>
+                    <a href="<?php echo esc_url( add_query_arg( 'user_id', $user->ID, $url ) ); ?>"><?php echo esc_html__( 'Edit all apps', 'wp-app' ); ?></a>
+                <?php endif; ?>
+            </div>
+            <span class="wp-app-access-state" data-allowed="<?php echo $allowed ? '1' : '0'; ?>"><?php echo esc_html( $allowed ? __( 'Has access', 'wp-app' ) : __( 'No access', 'wp-app' ) ); ?></span>
+            <?php if ( $editable ) : ?>
+                <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-member-access>
+                    <input type="hidden" name="action" value="wp_app_permissions">
+                    <input type="hidden" name="user_id" value="<?php echo esc_attr( $user->ID ); ?>">
+                    <input type="hidden" name="permission_app" value="<?php echo esc_attr( $path ); ?>">
+                    <input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'wp_app_permissions_' . $user->ID ) ); ?>">
+                    <fieldset>
+                        <legend class="screen-reader-text"><?php echo esc_html( $user->user_login ); ?></legend>
+                        <?php foreach ( $choices as $value => $label ) : ?>
+                            <label><input type="radio" name="permissions[<?php echo esc_attr( $path ); ?>]" value="<?php echo esc_attr( $value ); ?>" <?php checked( $choice, $value ); ?>><span><?php echo esc_html( $label ); ?></span></label>
+                        <?php endforeach; ?>
+                    </fieldset>
+                    <button class="button button-primary"><?php echo esc_html__( 'Save', 'wp-app' ); ?></button>
+                    <span role="status"></span>
+                </form>
+            <?php endif; ?>
+        </div>
+        <?php
     }
 
     private static function render_permissions( $apps ) {
@@ -686,49 +828,7 @@ class Settings {
         $page    = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
         if ( ! self::can_manage_user( $user_id ) ) {
-            $users = get_users(
-                [
-					'number'  => 21,
-					'offset'  => 20 * ( $page - 1 ),
-					'orderby' => 'login',
-					'search'  => '' === $search ? '' : '*' . $search . '*',
-				]
-            );
-            ?>
-            <h2><?php echo esc_html__( 'Choose a user', 'wp-app' ); ?></h2>
-            <form method="get" action="<?php echo esc_url( admin_url( 'options-general.php' ) ); ?>">
-                <input type="hidden" name="page" value="wp-apps">
-                <input type="hidden" name="tab" value="permissions">
-                <input type="search" name="s" aria-label="<?php esc_attr_e( 'Search users', 'wp-app' ); ?>" value="<?php echo esc_attr( $search ); ?>">
-                <button class="button"><?php echo esc_html__( 'Search users', 'wp-app' ); ?></button>
-            </form>
-            <ul>
-                <?php foreach ( array_slice( $users, 0, 20 ) as $user ) : ?>
-                    <?php if ( current_user_can( 'edit_user', $user->ID ) ) : ?>
-                        <li><a href="<?php echo esc_url( add_query_arg( 'user_id', $user->ID, $url ) ); ?>"><?php echo esc_html( $user->display_name . ' (' . $user->user_login . ')' ); ?></a></li>
-                    <?php endif; ?>
-                <?php endforeach; ?>
-            </ul>
-            <?php
-            if ( ! $users ) {
-                echo esc_html__( 'No users found.', 'wp-app' );
-            }
-            foreach ( [
-				-1 => __( 'Previous', 'wp-app' ),
-				1  => __( 'Next', 'wp-app' ),
-			] as $step => $label ) {
-                if ( $page + $step > 0 && ( $step < 0 || count( $users ) > 20 ) ) {
-                    echo '<a class="button" href="' . esc_url(
-                        add_query_arg(
-                            [
-								'paged' => $page + $step,
-								's'     => $search,
-							],
-							$url
-                        )
-                    ) . '">' . esc_html( $label ) . '</a> ';
-                }
-            }
+            self::render_app_permissions( $apps, $url, $search, $page );
             return;
         }
         $user  = get_userdata( $user_id );
@@ -739,7 +839,7 @@ class Settings {
             <div class="notice notice-success inline"><p><?php echo esc_html__( 'Permissions saved.', 'wp-app' ); ?></p></div>
         <?php endif; ?>
         <h2><?php echo esc_html( $user->display_name . ' (' . $user->user_login . ')' ); ?></h2>
-        <a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html__( 'Choose another user', 'wp-app' ); ?></a>
+        <a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html__( 'Back to app permissions', 'wp-app' ); ?></a>
         <p><?php echo esc_html__( 'Default follows the app’s access rule. Allow and Deny override it for this signed-in user only. Separate route and content checks still apply. Public apps remain available when signed out.', 'wp-app' ); ?></p>
         <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
             <input type="hidden" name="action" value="wp_app_permissions">
@@ -797,27 +897,28 @@ class Settings {
             $tabs['permissions'] = __( 'Permissions', 'wp-app' );
         }
         if ( Reporting::allowed() ) {
-            $tabs['reporting'] = __( 'Reporting', 'wp-app' );
+            $tabs['reporting'] = __( 'Helping WP Apps', 'wp-app' );
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only tab selection.
         $tab    = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
         $tab    = isset( $tabs[ $tab ] ) ? $tab : 'apps';
         $config = [
-            'ajaxUrl'       => admin_url( 'admin-ajax.php' ),
-            'nonce'         => wp_create_nonce( 'wp-app-admin-bar-refresh' ),
-            'dashicons'     => self::get_dashicon_options(),
-            'saved'         => __( 'Saved', 'wp-app' ),
-            'saving'        => __( 'Saving…', 'wp-app' ),
-            'failed'        => __( 'Save failed. Your changes are still on this page. Try Save Changes again.', 'wp-app' ),
-            'launcher'      => __( 'Launcher', 'wp-app' ),
-            'hidden'        => __( 'Hidden from launcher', 'wp-app' ),
-            'pinned'        => __( 'Pinned to desktop', 'wp-app' ),
-            'overflow'      => __( 'Overflow', 'wp-app' ),
-            'pinBoundary'   => __( 'Drag or use Left and Right arrow keys to choose how many apps stay pinned.', 'wp-app' ),
-            'emptyLauncher' => __( 'No apps in the launcher. Enable Show in launcher in an app’s options.', 'wp-app' ),
-            'emptyDesktop'  => __( 'No pinned icons. Pin an app using the menu below.', 'wp-app' ),
-            'moveEarlier'   => __( 'Move earlier', 'wp-app' ),
-            'moveLater'     => __( 'Move later', 'wp-app' ),
+            'ajaxUrl'          => admin_url( 'admin-ajax.php' ),
+            'nonce'            => wp_create_nonce( 'wp-app-admin-bar-refresh' ),
+            'dashicons'        => self::get_dashicon_options(),
+            'saved'            => __( 'Saved', 'wp-app' ),
+            'saving'           => __( 'Saving…', 'wp-app' ),
+            'permissionFailed' => __( 'Could not save access. Try again.', 'wp-app' ),
+            'failed'           => __( 'Save failed. Your changes are still on this page. Try Save Changes again.', 'wp-app' ),
+            'launcher'         => __( 'Launcher', 'wp-app' ),
+            'hidden'           => __( 'Hidden from launcher', 'wp-app' ),
+            'pinned'           => __( 'Pinned to desktop', 'wp-app' ),
+            'overflow'         => __( 'Overflow', 'wp-app' ),
+            'pinBoundary'      => __( 'Drag or use Left and Right arrow keys to choose how many apps stay pinned.', 'wp-app' ),
+            'emptyLauncher'    => __( 'No apps in the launcher. Enable Show in launcher in an app’s options.', 'wp-app' ),
+            'emptyDesktop'     => __( 'No pinned icons. Pin an app using the menu below.', 'wp-app' ),
+            'moveEarlier'      => __( 'Move earlier', 'wp-app' ),
+            'moveLater'        => __( 'Move later', 'wp-app' ),
         ];
         ?>
         <div class="wrap wp-app-navigation-settings" data-wp-app-config="<?php echo esc_attr( wp_json_encode( $config ) ); ?>">
