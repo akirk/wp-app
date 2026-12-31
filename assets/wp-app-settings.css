@@ -30,7 +30,7 @@
     gap: 8px;
 }
 
-.wp-app-settings-app {
+.wp-app-settings-entry {
     border: 1px solid #dcdcde;
     border-radius: 4px;
 }
@@ -653,5 +653,65 @@
 
     .wp-app-member label span {
         padding: 10px 4px;
+    }
+}
+
+.wp-app-permission-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px;
+    border-top: 1px solid #f0f0f1;
+    color: #50575e;
+    overflow-wrap: anywhere;
+}
+
+.wp-app-permission-summary .wp-app-access-state a {
+    color: inherit;
+}
+
+.wp-app-permission-summary > a {
+    margin-inline-start: auto;
+}
+
+.wp-app-user-access label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    overflow-wrap: anywhere;
+}
+
+.wp-app-user-access small {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.wp-app-user-access .wp-app-access-state {
+    display: inline-block;
+}
+
+@media (max-width: 600px) {
+    .wp-app-user-access thead {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+
+    .wp-app-user-access tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .wp-app-user-access th[scope="row"] {
+        grid-column: 1 / -1;
+    }
+
+    .wp-app-user-access select {
+        max-width: 100%;
     }
 }

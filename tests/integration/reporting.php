@@ -165,7 +165,16 @@ try {
         ob_start();
         WpApp\Settings::render_settings_page();
         $permissions = ob_get_clean();
-        unset( $_GET['tab'] );
+        $hidden = new WpApp\WpApp( '', 'hidden-tools', [ 'admin_bar_app_link' => false ] );
+        $hidden->init();
+        $restricted = new WpApp\WpApp( '', 'restricted-tools', [ 'require_capability' => 'do_not_allow' ] );
+        $restricted->init();
+        $_GET['user_id'] = get_current_user_id();
+        ob_start();
+        WpApp\Settings::render_settings_page();
+        $member = ob_get_clean();
+        unset( $_GET['tab'], $_GET['user_id'] );
+        file_put_contents( dirname( getenv( 'WPAPPS_PREVIEW_PATH' ) ) . '/member-preview.html', $head . $member . $footer );
         file_put_contents( dirname( getenv( 'WPAPPS_PREVIEW_PATH' ) ) . '/permissions-preview.html', $head . $permissions . $footer );
     }
 } finally {

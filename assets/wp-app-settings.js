@@ -60,10 +60,10 @@
                 panel.hidden = panel.dataset.settingsPanel !== key;
             });
         }
-        tabs.forEach(tab => tab.addEventListener('click', event => {
+        root.querySelectorAll('[data-settings-tab], [data-app-permissions]').forEach(tab => tab.addEventListener('click', event => {
             if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
-            if (tab.dataset.settingsTab === 'permissions') {
+            if (tab.hasAttribute('data-app-permissions') || tab.dataset.settingsTab === 'permissions') {
                 if (version === savedVersion) location.assign(tab.href);
                 else {
                     pendingNavigation = tab.href;

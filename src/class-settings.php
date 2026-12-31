@@ -219,9 +219,10 @@ class Settings {
      * Get normalized settings for an app path.
      *
      * @param string $app_path App URL path.
+     * @param array|null $eligible_paths Navigation paths when previewing another user.
      * @return array App settings.
      */
-    public static function get_app_settings( $app_path ) {
+    public static function get_app_settings( $app_path, $eligible_paths = null ) {
         $settings = self::get_settings();
         $apps     = isset( $settings['apps'] ) && is_array( $settings['apps'] ) ? $settings['apps'] : [];
         $app      = isset( $apps[ $app_path ] ) && is_array( $apps[ $app_path ] ) ? $apps[ $app_path ] : [];
@@ -235,7 +236,8 @@ class Settings {
             // Keep navigation choices made with the legacy settings.
             $normalized['pin_to_desktop'] = ( empty( $settings['only_show_active_app'] ) || ! empty( $normalized['always_show'] ) ) && ( ! empty( $normalized['show_icon'] ) || ! empty( $normalized['show_text'] ) );
         } else {
-            $candidates                   = array_values( array_filter( self::get_navigation_order( 'desktop' ), [ __CLASS__, 'can_customize_navigation' ] ) );
+            $order                        = self::get_navigation_order( 'desktop' );
+            $candidates                   = null === $eligible_paths ? array_filter( $order, [ __CLASS__, 'can_customize_navigation' ] ) : array_intersect( $order, $eligible_paths );
             $normalized['pin_to_desktop'] = in_array( $app_path, array_slice( $candidates, 0, 5 ), true );
         }
         return $normalized;
@@ -291,8 +293,12 @@ class Settings {
 
     /** App navigation is independent of access to the app itself. */
     public static function can_customize_navigation( $path ) {
+        return Registry::can_user_access_app( $path ) && self::navigation_enabled( $path );
+    }
+
+    private static function navigation_enabled( $path ) {
         $masterbar = self::get_masterbar_for_app( $path );
-        return Registry::can_user_access_app( $path ) && ( ! $masterbar || $masterbar->is_admin_bar_app_link_enabled() );
+        return ! $masterbar || $masterbar->is_admin_bar_app_link_enabled();
     }
 
     /**
@@ -694,7 +700,9 @@ class Settings {
                 ]
             );
         }
-        wp_safe_redirect( admin_url( 'options-general.php?page=wp-apps&tab=permissions&user_id=' . $user_id . '&permissions_saved=1' ) );
+        $url    = admin_url( 'options-general.php?page=wp-apps&tab=permissions&user_id=' . $user_id . '&permissions_saved=1' );
+        $origin = isset( $_POST['permission_app'] ) ? sanitize_text_field( wp_unslash( $_POST['permission_app'] ) ) : '';
+        wp_safe_redirect( isset( $apps[ $origin ] ) ? add_query_arg( 'permission_app', $origin, $url ) : $url );
         exit;
     }
 
@@ -756,7 +764,7 @@ class Settings {
                 </div>
                 <?php
                 foreach ( array_slice( $users, 0, 20 ) as $user ) {
-                    self::render_member_access( $user, $path, $cap, $url );
+                    self::render_member_access( $user, $path, $cap, $app_url );
                 }
                 if ( ! $users ) {
                     echo esc_html__( 'No users found.', 'wp-app' );
@@ -778,6 +786,49 @@ class Settings {
         return 'allow' === $choice || ( 'default' === $choice && ( ! $cap || user_can( $user, $cap ) ) );
     }
 
+    /** Read a single bounded page of members for all app rows. */
+    private static function permission_preview_members() {
+        if ( ! function_exists( 'get_users' ) ) {
+            return [];
+        }
+        return get_users(
+            [
+                'number'  => 5,
+                'orderby' => 'login',
+            ]
+        );
+    }
+
+    private static function render_permission_summary( $path, $title, $members ) {
+        $cap = Registry::get_app_capabilities()[ $path ] ?? null;
+        $url = add_query_arg( 'permission_app', $path, admin_url( 'options-general.php?page=wp-apps&tab=permissions' ) );
+        ?>
+        <div class="wp-app-permission-summary">
+            <span><?php echo esc_html__( 'Default', 'wp-app' ); ?> <code><?php echo esc_html( $cap ?? __( 'Public', 'wp-app' ) ); ?></code></span>
+            <?php
+            foreach ( array_slice( $members, 0, 4 ) as $member ) :
+                $rules   = get_user_option( self::PERMISSIONS, $member->ID );
+                $choice  = $rules[ $path ] ?? 'default';
+                $allowed = self::member_has_access( $member, $cap, $choice );
+                ?>
+                <span class="wp-app-access-state" data-allowed="<?php echo $allowed ? '1' : '0'; ?>">
+                    <span aria-hidden="true"><?php echo $allowed ? '✓' : '×'; ?></span>
+                    <?php if ( current_user_can( 'edit_user', $member->ID ) ) : ?>
+                        <a href="<?php echo esc_url( add_query_arg( 'user_id', $member->ID, $url ) ); ?>" data-app-permissions><?php echo esc_html( $member->user_login ); ?></a>
+                    <?php else : ?>
+                        <?php echo esc_html( $member->user_login ); ?>
+                    <?php endif; ?>
+                    <span class="screen-reader-text"><?php echo esc_html( $allowed ? __( 'Has access', 'wp-app' ) : __( 'No access', 'wp-app' ) ); ?></span>
+                </span>
+            <?php endforeach; ?>
+            <?php if ( count( $members ) > 4 ) : ?>
+                <span><?php echo esc_html__( 'and more…', 'wp-app' ); ?></span>
+            <?php endif; ?>
+            <a data-app-permissions href="<?php echo esc_url( $url ); ?>"><?php echo esc_html__( 'Permissions', 'wp-app' ); ?> <span class="screen-reader-text"><?php echo esc_html( $title ); ?></span></a>
+        </div>
+        <?php
+    }
+
     private static function render_member_access( $user, $path, $cap, $url ) {
         $rules    = get_user_option( self::PERMISSIONS, $user->ID );
         $choice   = $rules[ $path ] ?? 'default';
@@ -795,7 +846,7 @@ class Settings {
                 <strong><?php echo esc_html( $user->display_name ); ?></strong>
                 <span><?php echo esc_html( '@' . $user->user_login ); ?></span>
                 <?php if ( $editable ) : ?>
-                    <a href="<?php echo esc_url( add_query_arg( 'user_id', $user->ID, $url ) ); ?>"><?php echo esc_html__( 'Edit all apps', 'wp-app' ); ?></a>
+                    <a href="<?php echo esc_url( add_query_arg( 'user_id', $user->ID, $url ) ); ?>"><?php echo esc_html__( 'View and edit apps', 'wp-app' ); ?></a>
                 <?php endif; ?>
             </div>
             <span class="wp-app-access-state" data-allowed="<?php echo $allowed ? '1' : '0'; ?>"><?php echo esc_html( $allowed ? __( 'Has access', 'wp-app' ) : __( 'No access', 'wp-app' ) ); ?></span>
@@ -822,6 +873,7 @@ class Settings {
     private static function render_permissions( $apps ) {
         $url = admin_url( 'options-general.php?page=wp-apps&tab=permissions' );
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only account selection and search.
+        $origin  = isset( $_GET['permission_app'] ) ? sanitize_text_field( wp_unslash( $_GET['permission_app'] ) ) : '';
         $saved   = ! empty( $_GET['permissions_saved'] );
         $user_id = isset( $_GET['user_id'] ) ? absint( $_GET['user_id'] ) : 0;
         $search  = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
@@ -831,9 +883,20 @@ class Settings {
             self::render_app_permissions( $apps, $url, $search, $page );
             return;
         }
-        $user  = get_userdata( $user_id );
-        $rules = get_user_option( self::PERMISSIONS, $user_id );
-        $caps  = Registry::get_app_capabilities();
+        if ( isset( $apps[ $origin ] ) ) {
+            $url = add_query_arg( 'permission_app', $origin, $url );
+        }
+        $user     = get_userdata( $user_id );
+        $rules    = get_user_option( self::PERMISSIONS, $user_id );
+        $caps     = Registry::get_app_capabilities();
+        $access   = [];
+        $eligible = [];
+        foreach ( $apps as $path => $metadata ) {
+            $access[ $path ] = self::member_has_access( $user, $caps[ $path ] ?? null, $rules[ $path ] ?? 'default' );
+            if ( $access[ $path ] && self::navigation_enabled( $path ) ) {
+                $eligible[] = $path;
+            }
+        }
         ?>
         <?php if ( $saved ) : ?>
             <div class="notice notice-success inline"><p><?php echo esc_html__( 'Permissions saved.', 'wp-app' ); ?></p></div>
@@ -844,14 +907,41 @@ class Settings {
         <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
             <input type="hidden" name="action" value="wp_app_permissions">
             <input type="hidden" name="user_id" value="<?php echo esc_attr( $user_id ); ?>">
+            <input type="hidden" name="permission_app" value="<?php echo esc_attr( $origin ); ?>">
             <?php wp_nonce_field( 'wp_app_permissions_' . $user_id ); ?>
-            <table class="widefat striped">
-                <thead><tr><th><?php echo esc_html__( 'App', 'wp-app' ); ?></th><th><?php echo esc_html__( 'Default', 'wp-app' ); ?></th><th><?php echo esc_html__( 'Access', 'wp-app' ); ?></th></tr></thead>
+            <table class="widefat striped wp-app-user-access">
+                <thead><tr><th><?php echo esc_html__( 'App', 'wp-app' ); ?></th><th><?php echo esc_html__( 'Saved access', 'wp-app' ); ?></th><th><?php echo esc_html__( 'Permission', 'wp-app' ); ?></th></tr></thead>
                 <tbody>
                 <?php foreach ( $apps as $path => $metadata ) : ?>
+                    <?php
+                    $app    = self::get_app_settings( $path, $eligible );
+                    $name   = '' !== trim( $app['title'] ) ? $app['title'] : ( $metadata['name'] ?? $path );
+                    $places = [];
+                    if ( in_array( $path, $eligible, true ) ) {
+                        if ( $app['show_in_launcher'] ) {
+                            $places[] = __( 'Launcher', 'wp-app' );
+                        }
+                        if ( $app['pin_to_desktop'] ) {
+                            $places[] = __( 'Pinned to desktop', 'wp-app' );
+                        }
+                    }
+                    ?>
                     <tr>
-                        <th scope="row"><label for="<?php echo esc_attr( 'permission-' . $path ); ?>"><?php echo esc_html( $metadata['name'] ?? $path ); ?></label></th>
-                        <td><?php echo esc_html( $caps[ $path ] ?? __( 'Public', 'wp-app' ) ); ?></td>
+                        <th scope="row">
+                            <label for="<?php echo esc_attr( 'permission-' . $path ); ?>">
+                                <?php
+                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shared icon builder escapes the markup.
+                                echo Masterbar::get_app_link_icon_html_for_app( $path, $metadata, $name );
+                                ?>
+                                <?php echo esc_html( $name ); ?>
+                            </label>
+                        </th>
+                        <td>
+                            <span class="wp-app-access-state" data-allowed="<?php echo $access[ $path ] ? '1' : '0'; ?>"><?php echo esc_html( $access[ $path ] ? __( 'Has access', 'wp-app' ) : __( 'No access', 'wp-app' ) ); ?></span>
+                            <?php if ( $access[ $path ] ) : ?>
+                                <small><?php echo esc_html( $places ? implode( ' · ', $places ) : __( 'Hidden from navigation', 'wp-app' ) ); ?></small>
+                            <?php endif; ?>
+                        </td>
                         <td><select id="<?php echo esc_attr( 'permission-' . $path ); ?>" name="permissions[<?php echo esc_attr( $path ); ?>]">
                             <?php
                             foreach ( [
@@ -862,7 +952,8 @@ class Settings {
 								?>
                                 <option value="<?php echo esc_attr( $value ); ?>" <?php selected( $rules[ $path ] ?? 'default', $value ); ?>><?php echo esc_html( $label ); ?></option>
                             <?php endforeach; ?>
-                        </select></td>
+                        </select>
+                        <small><?php echo esc_html__( 'Default', 'wp-app' ); ?> <code><?php echo esc_html( $caps[ $path ] ?? __( 'Public', 'wp-app' ) ); ?></code></small></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -941,6 +1032,7 @@ class Settings {
                 <?php endforeach; ?>
                 <section class="wp-app-settings-section" data-settings-panel="apps"<?php echo 'apps' === $tab ? '' : ' hidden'; ?>>
                     <p><?php echo esc_html__( 'Edit app names, icons, and visibility here or select an app in either preview. Names and icons are shared everywhere. Hiding an app changes navigation, not access to its URL.', 'wp-app' ); ?></p>
+                    <?php $members = isset( $tabs['permissions'] ) ? self::permission_preview_members() : []; ?>
                     <div class="wp-app-settings-apps" data-wp-app-settings-list>
                         <?php foreach ( $apps as $app_path => $metadata ) : ?>
                             <?php
@@ -950,6 +1042,7 @@ class Settings {
                             $can_customize = self::can_customize_navigation( $app_path );
                             $themes        = isset( $metadata['themes'] ) && is_array( $metadata['themes'] ) ? $metadata['themes'] : [];
                             ?>
+                            <div class="wp-app-settings-entry">
                             <details class="wp-app-settings-app" data-app-path="<?php echo esc_attr( $app_path ); ?>"
                                 data-default-title="<?php echo esc_attr( $app_name ); ?>"
                                 data-default-icon="<?php echo esc_attr( self::get_effective_app_icon_value( [], $metadata ) ); ?>"
@@ -1012,6 +1105,10 @@ class Settings {
                                     <?php endif; ?>
                                 </div>
                             </details>
+                            <?php if ( isset( $tabs['permissions'] ) ) : ?>
+                                <?php self::render_permission_summary( $app_path, $title, $members ); ?>
+                            <?php endif; ?>
+                            </div>
                         <?php endforeach; ?>
                         <?php
                         if ( empty( $apps ) ) :
