@@ -804,6 +804,7 @@ class Settings {
         $url = add_query_arg( 'permission_app', $path, admin_url( 'options-general.php?page=wp-apps&tab=permissions' ) );
         ?>
         <div class="wp-app-permission-summary">
+            <a data-app-permissions href="<?php echo esc_url( $url ); ?>"><?php echo esc_html__( 'Manage permissions', 'wp-app' ); ?> <span class="screen-reader-text"><?php echo esc_html( $title ); ?></span></a>
             <span><?php echo esc_html__( 'Default', 'wp-app' ); ?> <code><?php echo esc_html( $cap ?? __( 'Public', 'wp-app' ) ); ?></code></span>
             <?php
             foreach ( array_slice( $members, 0, 4 ) as $member ) :
@@ -824,7 +825,6 @@ class Settings {
             <?php if ( count( $members ) > 4 ) : ?>
                 <span><?php echo esc_html__( 'and more…', 'wp-app' ); ?></span>
             <?php endif; ?>
-            <a data-app-permissions href="<?php echo esc_url( $url ); ?>"><?php echo esc_html__( 'Permissions', 'wp-app' ); ?> <span class="screen-reader-text"><?php echo esc_html( $title ); ?></span></a>
         </div>
         <?php
     }
@@ -841,12 +841,17 @@ class Settings {
         ];
         ?>
         <div class="wp-app-member">
-            <?php echo get_avatar( $user->ID, 36 ); ?>
             <div class="wp-app-member-name">
-                <strong><?php echo esc_html( $user->display_name ); ?></strong>
-                <span><?php echo esc_html( '@' . $user->user_login ); ?></span>
                 <?php if ( $editable ) : ?>
-                    <a href="<?php echo esc_url( add_query_arg( 'user_id', $user->ID, $url ) ); ?>"><?php echo esc_html__( 'View and edit apps', 'wp-app' ); ?></a>
+                    <a href="<?php echo esc_url( add_query_arg( 'user_id', $user->ID, $url ) ); ?>">
+                <?php endif; ?>
+                <?php echo get_avatar( $user->ID, 36 ); ?>
+                <span>
+                    <strong><?php echo esc_html( $user->display_name ); ?></strong>
+                    <span><?php echo esc_html( '@' . $user->user_login ); ?></span>
+                </span>
+                <?php if ( $editable ) : ?>
+                    </a>
                 <?php endif; ?>
             </div>
             <span class="wp-app-access-state" data-allowed="<?php echo $allowed ? '1' : '0'; ?>"><?php echo esc_html( $allowed ? __( 'Has access', 'wp-app' ) : __( 'No access', 'wp-app' ) ); ?></span>
@@ -1042,7 +1047,6 @@ class Settings {
                             $can_customize = self::can_customize_navigation( $app_path );
                             $themes        = isset( $metadata['themes'] ) && is_array( $metadata['themes'] ) ? $metadata['themes'] : [];
                             ?>
-                            <div class="wp-app-settings-entry">
                             <details class="wp-app-settings-app" data-app-path="<?php echo esc_attr( $app_path ); ?>"
                                 data-default-title="<?php echo esc_attr( $app_name ); ?>"
                                 data-default-icon="<?php echo esc_attr( self::get_effective_app_icon_value( [], $metadata ) ); ?>"
@@ -1059,6 +1063,9 @@ class Settings {
                                     </span>
                                     <span><strong data-app-name><?php echo esc_html( $app_name ); ?></strong><small data-app-visibility><?php echo esc_html( $app_settings['show_in_launcher'] ? __( 'Launcher', 'wp-app' ) : __( 'Hidden from launcher', 'wp-app' ) ); ?><?php echo $app_settings['pin_to_desktop'] ? ' · ' . esc_html__( 'Pinned to desktop', 'wp-app' ) : ''; ?></small></span>
                                 </summary>
+                                <?php if ( isset( $tabs['permissions'] ) ) : ?>
+                                    <?php self::render_permission_summary( $app_path, $title, $members ); ?>
+                                <?php endif; ?>
                                 <div class="wp-app-settings-editor" data-app-editor>
                                     <?php if ( ! $can_customize ) : ?>
                                         <p><?php echo esc_html__( 'This app has disabled its navigation entry or is not available to your account.', 'wp-app' ); ?></p>
@@ -1105,10 +1112,6 @@ class Settings {
                                     <?php endif; ?>
                                 </div>
                             </details>
-                            <?php if ( isset( $tabs['permissions'] ) ) : ?>
-                                <?php self::render_permission_summary( $app_path, $title, $members ); ?>
-                            <?php endif; ?>
-                            </div>
                         <?php endforeach; ?>
                         <?php
                         if ( empty( $apps ) ) :

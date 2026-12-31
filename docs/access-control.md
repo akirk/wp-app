@@ -8,7 +8,7 @@ WpApp uses WordPress capabilities to control access to your app and individual r
 
 ### Per-user permissions
 
-Under **Settings → WP Apps → Permissions**, select an app to see who can open it. Choose **Allow**, **Deny**, or **Default** next to a member and select **Save**. Use **View and edit apps** to review a member’s saved access, launcher visibility, and desktop pins. The **Apps** tab shows the default rule and a preview for up to four site members. Select **Permissions** on any app to see its full list. Default restores the app’s normal capability check. You need permission to manage settings, list and edit users, and edit the selected account.
+Under **Settings → WP Apps → Permissions**, select an app to see who can open it. Choose **Allow**, **Deny**, or **Default** next to a member and select **Save**. Select a member’s avatar or name to review a member’s saved access, launcher visibility, and desktop pins. On the **Apps** tab, expand an app to preview access for up to four site members. Select **Manage permissions** to see its full list. Default restores the app’s normal capability check. You need permission to manage settings, list and edit users, and edit the selected account.
 
 Rules apply to the signed-in user on this site. Deny hides the app from navigation and blocks its routes and declared REST reads. Allow grants app access and REST reads that inherit the app’s rule. Explicit route, shell and per-type capabilities still apply. WordPress roles and capabilities stay unchanged.
 
