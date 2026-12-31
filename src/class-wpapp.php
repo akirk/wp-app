@@ -97,11 +97,11 @@ class WpApp {
         // app's capability (or a per-type one), and launchers treat them as
         // the app's content.
         if ( class_exists( __NAMESPACE__ . '\\Rest\\Access' ) ) {
-            foreach ( self::normalize_owned_types( $config['post_types'] ?? [], $this->required_capability ) as $post_type => $cap ) {
-                Rest\Access::protect_post_type( $post_type, $cap );
+            foreach ( self::normalize_owned_types( $config['post_types'] ?? [], $this->required_capability ) as $post_type => [ $cap, $inherited ] ) {
+                Rest\Access::protect_post_type( $post_type, $cap, null, $this->router->get_url_path(), $inherited );
             }
-            foreach ( self::normalize_owned_types( $config['taxonomies'] ?? [], $this->required_capability ) as $taxonomy => $cap ) {
-                Rest\Access::protect_taxonomy( $taxonomy, $cap );
+            foreach ( self::normalize_owned_types( $config['taxonomies'] ?? [], $this->required_capability ) as $taxonomy => [ $cap, $inherited ] ) {
+                Rest\Access::protect_taxonomy( $taxonomy, $cap, null, $this->router->get_url_path(), $inherited );
             }
         }
 
@@ -162,24 +162,24 @@ class WpApp {
     }
 
     /**
-     * Normalize the post_types / taxonomies config into key => capability.
+     * Track whether each type inherits the app permission.
      *
      * Accepts a list of keys (`[ 'book' ]`), which use the app's capability,
      * or a map (`[ 'book' => 'edit_posts' ]`) with a capability per key.
      *
      * @param mixed       $types      Config value.
      * @param string|null $capability The app's capability, or null for login only.
-     * @return array<string,string|null>
+     * @return array<string,array{0:?string,1:bool}>
      */
     private static function normalize_owned_types( $types, $capability ) {
         $normalized = [];
         foreach ( (array) $types as $key => $value ) {
             if ( is_int( $key ) ) {
                 if ( is_string( $value ) && '' !== $value ) {
-                    $normalized[ $value ] = $capability ? $capability : null;
+                    $normalized[ $value ] = [ $capability ? $capability : null, true ];
                 }
             } elseif ( is_string( $key ) && '' !== $key ) {
-                $normalized[ $key ] = is_string( $value ) && '' !== $value ? $value : null;
+                $normalized[ $key ] = [ is_string( $value ) && '' !== $value ? $value : null, false ];
             }
         }
         return $normalized;

@@ -101,16 +101,22 @@ class Registry {
      * @return bool True if user can access
      */
     public static function can_user_access_app( $url_path ) {
-        if ( ! isset( self::$app_capabilities[ $url_path ] ) ) {
-            return true; // No capability required
-        }
+        $capability = self::$app_capabilities[ $url_path ] ?? null;
+        return self::get_access_override( $url_path ) ?? ( ! $capability || current_user_can( $capability ) );
+    }
 
-        $capability = self::$app_capabilities[ $url_path ];
-        if ( ! $capability ) {
-            return true; // No capability required
+    /** Return the signed-in user's site-specific decision, or null to inherit. */
+    public static function get_access_override( $url_path ) {
+        $user_id = get_current_user_id();
+        if ( ! $user_id ) {
+            return null;
         }
-
-        return current_user_can( $capability );
+        $permissions = get_user_option( Settings::PERMISSIONS, $user_id );
+        $decision    = $permissions[ $url_path ] ?? null;
+        if ( 'allow' === $decision ) {
+            return true;
+        }
+        return 'deny' === $decision ? false : null;
     }
 
     /**

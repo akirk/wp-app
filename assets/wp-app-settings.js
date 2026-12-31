@@ -4,6 +4,39 @@
         if (!root) return;
         const config = JSON.parse(root.dataset.wpAppConfig);
         const form = root.querySelector('[data-wp-app-settings-form]');
+        if (!form) return;
+        const tabs = root.querySelectorAll('[data-settings-tab]');
+        function selectTab(key) {
+            tabs.forEach(tab => {
+                const current = tab.dataset.settingsTab === key;
+                tab.classList.toggle('nav-tab-active', current);
+                if (current) tab.setAttribute('aria-current', 'page');
+                else tab.removeAttribute('aria-current');
+            });
+            form.hidden = key === 'reporting';
+            root.querySelectorAll('[data-settings-panel]').forEach(panel => {
+                panel.hidden = panel.dataset.settingsPanel !== key;
+            });
+        }
+        tabs.forEach(tab => tab.addEventListener('click', event => {
+            if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (tab.dataset.settingsTab === 'permissions') {
+                if (version === savedVersion) location.assign(tab.href);
+                else {
+                    pendingNavigation = tab.href;
+                    save();
+                }
+                return;
+            }
+            pendingNavigation = null;
+            history.pushState(null, '', tab.href);
+            selectTab(tab.dataset.settingsTab);
+        }));
+        window.addEventListener('popstate', () => {
+            const key = new URL(location.href).searchParams.get('tab');
+            selectTab(Array.from(tabs).some(tab => tab.dataset.settingsTab === key) ? key : 'apps');
+        });
         const dialog = root.querySelector('[data-app-dialog]');
         const slot = dialog.querySelector('[data-editor-slot]');
         const status = root.querySelector('[data-wp-app-save-status]');
@@ -20,6 +53,7 @@
         let trigger = null;
         let anchorRect = null;
         let dragging = null;
+        let pendingNavigation = null;
         let timer = null;
         let saving = false;
         let version = 0;
@@ -219,12 +253,14 @@
                 setStatus(config.saved);
                 await refreshBar();
             } catch (_) {
+                pendingNavigation = null;
                 setStatus(config.failed, true);
                 saving = false;
                 return;
             }
             saving = false;
             if (version !== savedVersion) save();
+            else if (pendingNavigation) location.assign(pendingNavigation);
         }
         function changed() {
             render(); version++; setStatus(config.saving);

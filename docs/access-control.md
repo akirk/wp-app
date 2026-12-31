@@ -6,6 +6,14 @@ WpApp uses WordPress capabilities to control access to your app and individual r
 
 ## App-Wide Access Control
 
+### Per-user permissions
+
+Under **Settings → WP Apps → Permissions**, search for a site member, choose **Allow**, **Deny**, or **Default** for each app, then select **Save permissions**. Default restores the app’s normal capability check. You need permission to manage settings, list and edit users, and edit the selected account.
+
+Rules apply to the signed-in user on this site. Deny hides the app from navigation and blocks its routes and declared REST reads. Allow grants app access and REST reads that inherit the app’s rule. Explicit route, shell and per-type capabilities still apply. WordPress roles and capabilities stay unchanged.
+
+Public apps remain accessible when signed out. Custom endpoints must enforce their own permissions. Use `\WpApp\Registry::can_user_access_app( 'my-app' )` alongside any action-specific checks.
+
 ### Require Login
 
 Apps require a logged-in user by default. To make an app public, set `require_login => false`:
@@ -35,7 +43,7 @@ when available. It stays hidden for regular logins and under the anonymous
 
 ### Optional app landing page
 
-Choose **Show page with app snippet** under **Settings → WP Apps → Logged-out
+Choose **Show page with app snippet** under **Settings → WP Apps → General → Logged-out
 behavior** to show signed-out visitors a page in the active WordPress theme.
 For apps with an `app_url`, it includes the same introduction as the login snippet: app icon, “Curious about [app name]?”,
 plugin description when available, “You can have your own, too.” and an
@@ -62,7 +70,7 @@ $app->require_capability( 'access_my_app' );
 
 ### Logged-out behavior
 
-Under **Settings → WP Apps → Logged-out behavior**, choose how private apps
+Under **Settings → WP Apps → General → Logged-out behavior**, choose how private apps
 respond to signed-out visitors.
 
 - **Show page with app snippet** shows the themed landing page for apps with an `app_url`.

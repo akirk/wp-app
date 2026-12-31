@@ -272,7 +272,7 @@ class Reporting {
         }
         self::schedule();
         self::send();
-        wp_safe_redirect( admin_url( 'options-general.php?page=wp-apps' ) );
+        wp_safe_redirect( admin_url( 'options-general.php?page=wp-apps&tab=reporting' ) );
         exit;
     }
 
@@ -283,8 +283,8 @@ class Reporting {
         $state = get_option( self::OPTION, [] );
         $apps  = self::apps();
         ?>
-        <details class="wp-app-settings-section wp-app-reporting-section">
-            <summary><h2><?php echo esc_html__( 'Help show that people use WP Apps', 'wp-app' ); ?></h2></summary>
+        <section class="wp-app-settings-section wp-app-reporting-section">
+            <h2><?php echo esc_html__( 'Help show that people use WP Apps', 'wp-app' ); ?></h2>
             <p>
                 <?php
                 printf(
@@ -356,7 +356,7 @@ class Reporting {
                 <p class="description"><?php echo esc_html__( 'Public profiles and links require app reporting and are reviewed. Listing is not guaranteed.', 'wp-app' ); ?></p>
                 <?php submit_button( __( 'Save sharing choices', 'wp-app' ), 'secondary', 'submit', true ); ?>
             </form>
-        </details>
+        </section>
         <?php
     }
 }

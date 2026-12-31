@@ -185,7 +185,7 @@ class Pwa {
 		if ( empty( $shell['content'] ) || ! is_file( $shell['content'] ) ) {
 			throw new \InvalidArgumentException( 'An app shell requires an existing content template.' );
 		}
-		if ( ! empty( $shell['capability'] ) && ! current_user_can( $shell['capability'] ) ) {
+		if ( false === Registry::get_access_override( trim( $app_path, '/' ) ) || ( ! empty( $shell['capability'] ) && ! current_user_can( $shell['capability'] ) ) ) {
 			wp_die( 'Sign in with permission to open this app.', '', [ 'response' => 403 ] );
 		}
 		$bootstrap = [

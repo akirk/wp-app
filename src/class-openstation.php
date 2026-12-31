@@ -121,7 +121,7 @@ class Openstation {
             $args['position'] = $position;
             $position        += 10;
 
-            if ( ! empty( $capabilities[ $app_path ] ) && is_string( $capabilities[ $app_path ] ) ) {
+            if ( true !== Registry::get_access_override( $app_path ) && ! empty( $capabilities[ $app_path ] ) && is_string( $capabilities[ $app_path ] ) ) {
                 $args['capabilities'] = [ $capabilities[ $app_path ] ];
             }
 

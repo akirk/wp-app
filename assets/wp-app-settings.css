@@ -10,14 +10,19 @@
     padding: 16px;
 }
 
-.wp-app-settings-section > summary {
-    cursor: pointer;
-    padding: 4px 0;
+.wp-app-navigation-settings .nav-tab-wrapper {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
 }
 
-.wp-app-settings-section > summary h2 {
-    display: inline;
-    font-size: 18px;
+.wp-app-navigation-settings .nav-tab {
+    margin-inline: 0;
+}
+
+.wp-app-navigation-settings [data-settings-panel][hidden],
+.wp-app-navigation-settings [data-wp-app-settings-form][hidden] {
+    display: none;
 }
 
 .wp-app-settings-apps {
