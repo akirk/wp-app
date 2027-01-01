@@ -52,6 +52,9 @@ if ( class_exists( 'WpApp\Registry' ) ) {
  * Global registry for managing multiple WpApp instances
  */
 class Registry {
+    /** Action available to apps that handle independently authenticated requests. */
+    public const BEFORE_ACCESS_CHECK = 'wp_app_before_access_check';
+
     private static $apps              = [];
     private static $hooks_initialized = false;
     private static $app_capabilities  = [];
@@ -197,7 +200,19 @@ class Registry {
     public static function protect_anonymous_app_request() {
         $app_path = get_query_var( 'wp_app_path' );
         if ( is_string( $app_path ) && isset( self::$apps[ $app_path ] ) ) {
-            self::$apps[ $app_path ]->protect_anonymous_app_request( get_query_var( 'wp_app_request', '' ) );
+            $request_path = get_query_var( 'wp_app_request', '' );
+
+            /**
+             * Fires for a registered app before access checks, including for signed-in users.
+             * Handlers must authorize their own response and exit after serving it.
+             * Returning leaves normal app access checks in place.
+             *
+             * @param string $app_path     Registered app URL path.
+             * @param mixed  $request_path Unvalidated request path within the app.
+             */
+            do_action( self::BEFORE_ACCESS_CHECK, $app_path, $request_path );
+
+            self::$apps[ $app_path ]->protect_anonymous_app_request( $request_path );
         }
     }
 

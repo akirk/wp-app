@@ -197,6 +197,21 @@ if ( is_user_logged_in() ) {
 }
 ```
 
+## Handling requests with separate credentials
+
+The `wp_app_before_access_check` action runs for a registered app before
+wp-app applies its login or 404 policy. It runs for signed-in visitors too.
+It receives the registered app path and the raw `wp_app_request` query
+variable. Route matching has not run yet.
+
+Check the app path first, then validate the requested resource and its
+credentials independently. For example, a password-protected download can
+send its own response and exit. Returning from the callback leaves all
+normal access checks in place. The action grants no WordPress capabilities.
+
+Plugins supporting older bundled copies can check
+`defined( 'WpApp\Registry::BEFORE_ACCESS_CHECK' )` before registering.
+
 ## Access Denied Behavior
 
 When a user lacks the required capability:

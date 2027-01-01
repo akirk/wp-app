@@ -65,7 +65,16 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
 			'wp_app_path'    => 'private-app',
 			'wp_app_request' => $path,
 		];
-        $canonical_ran                   = false;
+        $requests = [];
+        add_action(
+            'wp_app_before_access_check',
+            function ( $app_path, $request_path ) use ( &$requests ) {
+                $requests[] = [ $app_path, $request_path ];
+            },
+            10,
+            2
+        );
+        $canonical_ran = false;
         add_action(
             'template_redirect',
             function () use ( &$canonical_ran ) {
@@ -80,6 +89,7 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
         } catch ( \RuntimeException $exception ) {
             $this->assertSame( 'Anonymous request stopped', $exception->getMessage() );
         }
+        $this->assertSame( [ [ 'private-app', $path ] ], $requests );
         $this->assertFalse( $canonical_ran );
         $this->assertTrue( $GLOBALS['__wp_app_test_anonymous_nocache'] );
         $this->assertSame(
