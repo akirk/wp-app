@@ -23,6 +23,33 @@ class RestAccessTest extends TestCase {
 		return new \WP_REST_Request( $params );
 	}
 
+	public function test_app_overrides_apply_to_navigation_and_inherited_reads_but_preserve_explicit_caps() {
+		$GLOBALS['__wp_app_test_current_user_id']   = 42;
+		$GLOBALS['__wp_app_test_is_user_logged_in'] = true;
+		$GLOBALS['__wp_app_test_user_options']['wp_app_permissions'] = [
+			'notes' => 'allow',
+			'books' => 'deny',
+		];
+		try {
+			new \WpApp\WpApp( '', 'notes', [
+				'require_capability' => 'edit_posts',
+				'post_types'         => [ 'note', 'draft_note' => 'edit_posts' ],
+			] );
+			new \WpApp\WpApp( '', 'books', [ 'taxonomies' => [ 'genre' ] ] );
+			$GLOBALS['__wp_app_test_current_user_can'] = [ 'read' => true ];
+
+			$this->assertTrue( \WpApp\Registry::can_user_access_app( 'notes' ) );
+			$this->assertTrue( Access::guard_post_type_collection( 'note', $this->request() ) );
+			$this->assertSame( 403, Access::guard_post_type_item( 'draft_note', $this->request() )->data['status'] );
+			$this->assertFalse( \WpApp\Registry::can_user_access_app( 'books' ) );
+			$this->assertSame( 403, Access::guard_taxonomy_collection( 'genre', $this->request() )->data['status'] );
+		} finally {
+			unset( $GLOBALS['__wp_app_test_user_options']['wp_app_permissions'] );
+			$GLOBALS['__wp_app_test_current_user_id'] = 0;
+			\WpApp\Registry::reset();
+		}
+	}
+
 	public function test_protect_returns_controller_class_names() {
 		$this->assertSame( Private_Posts_Controller::class, Access::protect_post_type( 'note', 'read' ) );
 		$this->assertSame( Private_Terms_Controller::class, Access::protect_taxonomy( 'note_tag', 'read' ) );

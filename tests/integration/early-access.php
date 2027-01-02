@@ -72,8 +72,58 @@ try {
             throw new RuntimeException( 'Non-app requests must still reach the site-wide login gate.' );
         }
     }
+    // Exercise the real admin form, nonce, redirect and signed-in router together.
+    $admin_id = get_user_by( 'login', 'admin' )->ID;
+    $expires = time() + 300;
+    $sessions = WP_Session_Tokens::get_instance( $admin_id );
+    $token = $sessions->create( $expires );
+    $cookies = [
+        AUTH_COOKIE => wp_generate_auth_cookie( $admin_id, $expires, 'auth', $token ),
+        LOGGED_IN_COOKIE => wp_generate_auth_cookie( $admin_id, $expires, 'logged_in', $token ),
+    ];
+    $options = [ 'cookies' => $cookies, 'redirection' => 0, 'timeout' => 10 ];
+    $editor = wp_remote_get( admin_url( 'options-general.php?page=wp-apps&tab=permissions&user_id=' . $admin_id ), $options );
+    $html = wp_remote_retrieve_body( $editor );
+    $fields = new WP_HTML_Tag_Processor( $html );
+    while ( $fields->next_tag( 'input' ) ) {
+        if ( '_wpnonce' === $fields->get_attribute( 'name' ) ) {
+            $nonce = $fields->get_attribute( 'value' );
+            break;
+        }
+    }
+    if ( false === strpos( $html, 'name="permissions[books]"' ) || empty( $nonce ) ) {
+        throw new RuntimeException( 'The permissions tab must render a nonce and an app selector.' );
+    }
+    foreach ( [ 'deny' => 403, 'default' => 404 ] as $decision => $expected ) {
+        $inline = 'deny' === $decision;
+        $save = wp_remote_post( admin_url( $inline ? 'admin-ajax.php' : 'admin-post.php' ), $options + [
+            'body' => [
+                'action' => 'wp_app_permissions',
+                'user_id' => $admin_id,
+                '_wpnonce' => $nonce,
+                'permission_app' => 'books',
+                'permissions' => [ 'books' => $decision ],
+            ],
+        ] );
+        if ( $inline ) {
+            $result = json_decode( wp_remote_retrieve_body( $save ), true );
+            if ( empty( $result['success'] ) || false !== $result['data']['allowed'] ) {
+                throw new RuntimeException( 'An inline denial must report that the user no longer has access.' );
+            }
+        } elseif ( 302 !== wp_remote_retrieve_response_code( $save ) || false === strpos( wp_remote_retrieve_header( $save, 'location' ), 'permissions_saved=1' ) ) {
+            throw new RuntimeException( 'Saving permissions must return to the user editor.' );
+        }
+        $status = wp_remote_retrieve_response_code( wp_remote_get( $base . '/books/missing/', $options ) );
+        if ( $expected !== $status ) {
+            throw new RuntimeException( 'Expected ' . $expected . ' for ' . $decision . ', got ' . $status );
+        }
+    }
     WP_CLI::success( 'App snippet, contextual/plain login redirects and 404 resolve before the site login gate; non-app requests remain protected.' );
 } finally {
+    if ( isset( $token ) ) {
+        $sessions->destroy( $token );
+        delete_user_option( $admin_id, WpApp\Settings::PERMISSIONS );
+    }
     if ( is_resource( $server ) ) {
         proc_terminate( $server );
         proc_close( $server );

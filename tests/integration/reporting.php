@@ -158,7 +158,24 @@ try {
         foreach ( [ '/wp-includes/css/dashicons.min.css', '/wp-includes/css/dist/base-styles/admin-schemes.min.css', '/wp-admin/css/common.min.css', '/wp-admin/css/forms.min.css', '/wp-includes/css/buttons.min.css', '/wp-content/plugins/wp-app/assets/wp-app-settings.css' ] as $css ) {
             $head .= '<link rel="stylesheet" href="' . esc_url( $css ) . '">';
         }
-        file_put_contents( getenv( 'WPAPPS_PREVIEW_PATH' ), $head . '</head><body class="wp-admin wp-core-ui admin-color-modern">' . $html . '<script src="/wp-content/plugins/wp-app/assets/wp-app-settings.js"></script><script src="/wp-content/plugins/wp-app/assets/wp-app-reporting.js"></script></body></html>' );
+        $head .= '</head><body class="wp-admin wp-core-ui admin-color-modern">';
+        $footer = '<script src="/wp-content/plugins/wp-app/assets/wp-app-settings.js"></script><script src="/wp-content/plugins/wp-app/assets/wp-app-reporting.js"></script></body></html>';
+        file_put_contents( getenv( 'WPAPPS_PREVIEW_PATH' ), $head . $html . $footer );
+        $_GET['tab'] = 'permissions';
+        ob_start();
+        WpApp\Settings::render_settings_page();
+        $permissions = ob_get_clean();
+        $hidden = new WpApp\WpApp( '', 'hidden-tools', [ 'admin_bar_app_link' => false ] );
+        $hidden->init();
+        $restricted = new WpApp\WpApp( '', 'restricted-tools', [ 'require_capability' => 'do_not_allow' ] );
+        $restricted->init();
+        $_GET['user_id'] = get_current_user_id();
+        ob_start();
+        WpApp\Settings::render_settings_page();
+        $member = ob_get_clean();
+        unset( $_GET['tab'], $_GET['user_id'] );
+        file_put_contents( dirname( getenv( 'WPAPPS_PREVIEW_PATH' ) ) . '/member-preview.html', $head . $member . $footer );
+        file_put_contents( dirname( getenv( 'WPAPPS_PREVIEW_PATH' ) ) . '/permissions-preview.html', $head . $permissions . $footer );
     }
 } finally {
     remove_filter( 'wp_app_reporting_contributions', $register );

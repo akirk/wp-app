@@ -76,13 +76,18 @@ class Access {
 	 *                                            collection (no id). Defaults to
 	 *                                            $capability; pass a coarser primitive
 	 *                                            cap when $capability is a meta cap.
+	 * @param string|null $app_path              Owning app.
+	 * @param bool        $inherited             Whether the app supplies the read capability.
 	 * @return string Controller class name.
 	 */
-	public static function protect_post_type( $post_type, $capability = null, $collection_capability = null ) {
+	public static function protect_post_type( $post_type, $capability = null, $collection_capability = null, $app_path = null, $inherited = false ) {
 		if ( ! isset( self::$post_type_caps[ $post_type ] ) ) {
 			add_filter( 'rest_' . $post_type . '_query', [ __CLASS__, 'filter_rest_query' ], 10, 2 );
 		}
-		self::$post_type_caps[ $post_type ] = self::normalize_caps( $capability, $collection_capability );
+		self::$post_type_caps[ $post_type ] = self::normalize_caps( $capability, $collection_capability ) + [
+			'app'       => $app_path,
+			'inherited' => $inherited,
+		];
 		self::ensure_controllers_loaded();
 		self::hook_filters();
 
@@ -95,10 +100,15 @@ class Access {
 	 * @param string      $taxonomy              Taxonomy key.
 	 * @param string|null $capability            Capability required to read a single term.
 	 * @param string|null $collection_capability Capability required to read the term list.
+	 * @param string|null $app_path              Owning app.
+	 * @param bool        $inherited             Whether the app supplies the read capability.
 	 * @return string Controller class name.
 	 */
-	public static function protect_taxonomy( $taxonomy, $capability = null, $collection_capability = null ) {
-		self::$taxonomy_caps[ $taxonomy ] = self::normalize_caps( $capability, $collection_capability );
+	public static function protect_taxonomy( $taxonomy, $capability = null, $collection_capability = null, $app_path = null, $inherited = false ) {
+		self::$taxonomy_caps[ $taxonomy ] = self::normalize_caps( $capability, $collection_capability ) + [
+			'app'       => $app_path,
+			'inherited' => $inherited,
+		];
 		self::ensure_controllers_loaded();
 		self::hook_filters();
 
@@ -193,7 +203,7 @@ class Access {
 	 */
 	public static function guard_post_type_item( $post_type, $request ) {
 		$caps = self::caps_for( self::$post_type_caps, $post_type );
-		return self::guard( $caps['item'], $post_type, $request, self::request_object_id( $request ) );
+		return self::guard( $caps, $post_type, $request, self::request_object_id( $request ) );
 	}
 
 	/**
@@ -205,7 +215,7 @@ class Access {
 	 */
 	public static function guard_post_type_collection( $post_type, $request ) {
 		$caps = self::caps_for( self::$post_type_caps, $post_type );
-		return self::guard( $caps['collection'], $post_type, $request, null );
+		return self::guard( $caps, $post_type, $request, null, true );
 	}
 
 	/**
@@ -217,7 +227,7 @@ class Access {
 	 */
 	public static function guard_taxonomy_item( $taxonomy, $request ) {
 		$caps = self::caps_for( self::$taxonomy_caps, $taxonomy );
-		return self::guard( $caps['item'], $taxonomy, $request, self::request_object_id( $request ) );
+		return self::guard( $caps, $taxonomy, $request, self::request_object_id( $request ) );
 	}
 
 	/**
@@ -229,7 +239,7 @@ class Access {
 	 */
 	public static function guard_taxonomy_collection( $taxonomy, $request ) {
 		$caps = self::caps_for( self::$taxonomy_caps, $taxonomy );
-		return self::guard( $caps['collection'], $taxonomy, $request, null );
+		return self::guard( $caps, $taxonomy, $request, null, true );
 	}
 
 	/**
@@ -285,13 +295,23 @@ class Access {
 	 * Shared gate: allow the read for a capable/logged-in caller (or a
 	 * deliberate public opt-in), deny everyone else.
 	 *
-	 * @param string|null      $capability  Required capability, or null for login-only.
+	 * @param array            $caps        Item and collection capabilities and optional owning app.
 	 * @param string           $object_name Post type or taxonomy key (for the filter).
 	 * @param \WP_REST_Request $request     Current request.
 	 * @param int|null         $object_id   Object id for a single-item read, else null.
+	 * @param bool             $collection Whether to check the collection capability.
 	 * @return true|\WP_Error
 	 */
-	private static function guard( $capability, $object_name, $request, $object_id = null ) {
+	private static function guard( $caps, $object_name, $request, $object_id = null, $collection = false ) {
+		$capability = $caps[ $collection ? 'collection' : 'item' ];
+		$override   = isset( $caps['app'] ) ? \WpApp\Registry::get_access_override( $caps['app'] ) : null;
+		if ( false === $override ) {
+			return new \WP_Error( 'wp_app_rest_forbidden', __( 'You cannot access this app.', 'wp-app' ), [ 'status' => 403 ] );
+		}
+		if ( $override && $caps['inherited'] ) {
+			return true;
+		}
+
 		/**
 		 * Allow an otherwise-gated app object to be read anonymously.
 		 *

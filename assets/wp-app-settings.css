@@ -10,14 +10,19 @@
     padding: 16px;
 }
 
-.wp-app-settings-section > summary {
-    cursor: pointer;
-    padding: 4px 0;
+.wp-app-navigation-settings .nav-tab-wrapper {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
 }
 
-.wp-app-settings-section > summary h2 {
-    display: inline;
-    font-size: 18px;
+.wp-app-navigation-settings .nav-tab {
+    margin-inline: 0;
+}
+
+.wp-app-navigation-settings [data-settings-panel][hidden],
+.wp-app-navigation-settings [data-wp-app-settings-form][hidden] {
+    display: none;
 }
 
 .wp-app-settings-apps {
@@ -461,4 +466,268 @@
 .wp-app-settings-divider:focus-visible {
     outline: 2px solid #72aee6;
     outline-offset: 3px;
+}
+
+.wp-app-access {
+    display: grid;
+    grid-template-columns: minmax(160px, 23%) minmax(0, 1fr);
+    gap: 24px;
+    overflow-wrap: anywhere;
+}
+
+.wp-app-access nav {
+    border-inline-end: 1px solid #dcdcde;
+    padding-inline-end: 16px;
+}
+
+.wp-app-access nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 6px;
+    color: #2c3338;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.wp-app-access nav a:hover {
+    background: #f6f7f7;
+}
+
+.wp-app-access nav a[aria-current] {
+    background: #e7f3ff;
+    color: #135e96;
+}
+
+.wp-app-access-members h2 {
+    margin: 8px 0;
+    font-size: 20px;
+}
+
+.wp-app-access-toolbar,
+.wp-app-access-toolbar form,
+.wp-app-member,
+.wp-app-member form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.wp-app-access-toolbar {
+    margin: 24px 0 12px;
+    justify-content: space-between;
+}
+
+.wp-app-access-toolbar h3 {
+    margin: 0;
+}
+
+.wp-app-access-toolbar input[type="search"] {
+    flex: 1;
+    min-width: 0;
+    width: 160px;
+}
+
+.wp-app-member {
+    padding: 14px 0;
+    border-top: 1px solid #e2e4e7;
+}
+
+.wp-app-member .avatar {
+    border-radius: 50%;
+}
+
+.wp-app-member-name {
+    flex: 1 1 186px;
+}
+
+.wp-app-member-name,
+.wp-app-member-name a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.wp-app-member-name a {
+    text-decoration: none;
+}
+
+.wp-app-member-name a:hover strong,
+.wp-app-member-name a:focus strong {
+    text-decoration: underline;
+}
+
+.wp-app-member-name strong {
+    display: block;
+}
+
+.wp-app-member-name span span {
+    color: #646970;
+}
+
+.wp-app-access-state {
+    background: #f0f0f1;
+    color: #50575e;
+    padding: 3px 9px;
+    font-size: 12px;
+    border-radius: 12px;
+}
+
+.wp-app-access-state[data-allowed="1"] {
+    color: #005c12;
+    background: #edfaef;
+}
+
+.wp-app-member fieldset {
+    display: flex;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.wp-app-member label input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+}
+
+.wp-app-member label span {
+    display: block;
+    padding: 6px 12px;
+    border: 1px solid #c3c4c7;
+    margin-inline-start: -1px;
+}
+
+.wp-app-member label:first-of-type span {
+    border-radius: 4px 0 0 4px;
+}
+
+.wp-app-member label:last-of-type span {
+    border-radius: 0 4px 4px 0;
+}
+
+.wp-app-member label input:checked + span {
+    position: relative;
+    border-color: var(--wp-admin-theme-color, #2271b1);
+    background: var(--wp-admin-theme-color, #2271b1);
+    color: white;
+}
+
+.wp-app-member label input:focus-visible + span {
+    position: relative;
+    outline: 2px solid #1d2327;
+    outline-offset: 2px;
+    z-index: 1;
+}
+
+.wp-app-member form [hidden],
+.wp-app-member [role="status"]:empty {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    .wp-app-access {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .wp-app-access nav {
+        display: flex;
+        overflow-x: auto;
+        padding: 4px;
+        border: 0;
+        border-bottom: 1px solid #dcdcde;
+    }
+
+    .wp-app-access nav a {
+        flex-shrink: 0;
+        max-width: 80%;
+    }
+}
+
+@media (max-width: 600px) {
+    .wp-app-member-name {
+        flex-basis: 126px;
+    }
+
+    .wp-app-member form,
+    .wp-app-member fieldset,
+    .wp-app-access-toolbar form {
+        width: 100%;
+    }
+
+    .wp-app-member label {
+        flex: 1;
+        text-align: center;
+    }
+
+    .wp-app-member label span {
+        padding: 10px 4px;
+    }
+}
+
+.wp-app-permission-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px;
+    border-top: 1px solid #f0f0f1;
+    color: #50575e;
+    overflow-wrap: anywhere;
+}
+
+.wp-app-permission-summary .wp-app-access-state a {
+    color: inherit;
+}
+
+.wp-app-permission-summary > a {
+    margin-inline-end: 8px;
+    font-weight: 600;
+}
+
+.wp-app-user-access label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    overflow-wrap: anywhere;
+}
+
+.wp-app-user-access small {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.wp-app-user-access .wp-app-access-state {
+    display: inline-block;
+}
+
+@media (max-width: 600px) {
+    .wp-app-user-access thead {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+
+    .wp-app-user-access tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .wp-app-user-access th[scope="row"] {
+        grid-column: 1 / -1;
+    }
+
+    .wp-app-user-access select {
+        max-width: 100%;
+    }
 }

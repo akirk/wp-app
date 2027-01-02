@@ -1,9 +1,84 @@
 (function () {
+    function initializeMember(form, config) {
+        const state = form.closest('.wp-app-member').querySelector('[data-allowed]');
+        const status = form.querySelector('[role="status"]');
+        const choices = form.querySelector('fieldset');
+        const save = form.querySelector('button');
+        const selected = () => choices.querySelector(':checked');
+        let saved = selected().value;
+        save.hidden = true;
+        form.addEventListener('change', () => {
+            save.hidden = selected().value === saved;
+            status.textContent = '';
+        });
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const body = new FormData(form);
+            choices.disabled = save.disabled = true;
+            status.textContent = config.saving;
+            try {
+                const response = await fetch(config.ajaxUrl, { method: 'POST', body });
+                const result = await response.json();
+                if (!response.ok || !result.success) throw new Error();
+                saved = selected().value;
+                state.dataset.allowed = result.data.allowed ? '1' : '0';
+                state.textContent = result.data.label;
+                save.hidden = true;
+                status.textContent = config.saved;
+            } catch (_) {
+                status.textContent = config.permissionFailed;
+            } finally {
+                choices.disabled = save.disabled = false;
+                if (document.activeElement === document.body) selected().focus({ preventScroll: true });
+            }
+        });
+    }
+
     function initialize() {
         const root = document.querySelector('[data-wp-app-config]');
         if (!root) return;
         const config = JSON.parse(root.dataset.wpAppConfig);
         const form = root.querySelector('[data-wp-app-settings-form]');
+        if (!form) {
+            root.querySelectorAll('[data-member-access]').forEach(member => initializeMember(member, config));
+            const active = root.querySelector('.wp-app-access nav [aria-current]');
+            if (active && active.parentElement.scrollWidth > active.parentElement.clientWidth) {
+                active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            }
+            return;
+        }
+        const tabs = root.querySelectorAll('[data-settings-tab]');
+        function selectTab(key) {
+            tabs.forEach(tab => {
+                const current = tab.dataset.settingsTab === key;
+                tab.classList.toggle('nav-tab-active', current);
+                if (current) tab.setAttribute('aria-current', 'page');
+                else tab.removeAttribute('aria-current');
+            });
+            form.hidden = key === 'reporting';
+            root.querySelectorAll('[data-settings-panel]').forEach(panel => {
+                panel.hidden = panel.dataset.settingsPanel !== key;
+            });
+        }
+        root.querySelectorAll('[data-settings-tab], [data-app-permissions]').forEach(tab => tab.addEventListener('click', event => {
+            if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (tab.hasAttribute('data-app-permissions') || tab.dataset.settingsTab === 'permissions') {
+                if (version === savedVersion) location.assign(tab.href);
+                else {
+                    pendingNavigation = tab.href;
+                    save();
+                }
+                return;
+            }
+            pendingNavigation = null;
+            history.pushState(null, '', tab.href);
+            selectTab(tab.dataset.settingsTab);
+        }));
+        window.addEventListener('popstate', () => {
+            const key = new URL(location.href).searchParams.get('tab');
+            selectTab(Array.from(tabs).some(tab => tab.dataset.settingsTab === key) ? key : 'apps');
+        });
         const dialog = root.querySelector('[data-app-dialog]');
         const slot = dialog.querySelector('[data-editor-slot]');
         const status = root.querySelector('[data-wp-app-save-status]');
@@ -20,6 +95,7 @@
         let trigger = null;
         let anchorRect = null;
         let dragging = null;
+        let pendingNavigation = null;
         let timer = null;
         let saving = false;
         let version = 0;
@@ -219,12 +295,14 @@
                 setStatus(config.saved);
                 await refreshBar();
             } catch (_) {
+                pendingNavigation = null;
                 setStatus(config.failed, true);
                 saving = false;
                 return;
             }
             saving = false;
             if (version !== savedVersion) save();
+            else if (pendingNavigation) location.assign(pendingNavigation);
         }
         function changed() {
             render(); version++; setStatus(config.saving);

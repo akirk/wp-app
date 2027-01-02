@@ -540,13 +540,8 @@ class Router {
      * @return bool True if access allowed
      */
     private function check_access_permission( $request_path ) {
-        // No capability required - allow access
-        if ( empty( $this->required_capability ) ) {
-            return true;
-        }
-
-        // Check if current user has required capability
-        return current_user_can( $this->required_capability );
+        return Registry::get_access_override( $this->url_path )
+            ?? ( ! $this->required_capability || current_user_can( $this->required_capability ) );
     }
 
     /**
