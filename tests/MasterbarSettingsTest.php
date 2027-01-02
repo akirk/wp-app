@@ -221,7 +221,7 @@ class MasterbarSettingsTest extends TestCase {
         $this->assertStringContainsString( '>Load from</span>', $html );
         $this->assertStringContainsString( 'id="wp-app-provider"', $html );
         $this->assertStringContainsString( WP_APP_VERSION, $html );
-        $this->assertStringNotContainsString( 'Choose which active plugin supplies the shared wp-app framework.', $html );
+        $this->assertStringNotContainsString( 'Automatically load the newest stable bundled wp-app release within the current major version, or choose an active plugin.', $html );
     }
 
     public function test_global_admin_bar_links_follow_saved_app_order() {
@@ -1418,12 +1418,12 @@ class MasterbarSettingsTest extends TestCase {
         $this->assertStringNotContainsString( '<h2>Installed Apps</h2>', $html );
         $this->assertGreaterThan( strpos( $html, 'data-app-path="memex"' ), strpos( $html, 'data-navigation-preview="launcher"' ) );
         $this->assertGreaterThan( strpos( $html, 'data-navigation-preview="desktop"' ), strpos( $html, '>WP Apps library</label>' ) );
-        $this->assertStringContainsString( 'First plugin (wordopedia, wp-app 2.0.0)', $html );
+        $this->assertStringContainsString( 'Automatic (wordopedia, wp-app 2.0.0)', $html );
         $this->assertStringContainsString( '<option value="memex/memex.php"', $html );
         $this->assertStringContainsString( '<option value="wordopedia/wordopedia.php"', $html );
         $this->assertStringContainsString( 'Memex 1.4.0 — wp-app 2.1.0', $html );
         $this->assertStringContainsString( 'Wordopedia 2.1.0 — wp-app 2.0.0 (active)', $html );
-        $this->assertStringContainsString( 'Choose which active plugin supplies the shared wp-app framework.', $html );
+        $this->assertStringContainsString( 'Automatically load the newest stable bundled wp-app release within the current major version, or choose an active plugin.', $html );
     }
 
     public function test_development_wp_app_versions_are_available_as_providers() {
@@ -1557,7 +1557,7 @@ class MasterbarSettingsTest extends TestCase {
         $html = ob_get_clean();
 
         $this->assertStringContainsString( '>WP Apps library</label>', $html );
-        $this->assertStringContainsString( 'First plugin (alternative-app, wp-app 2.0.0)', $html );
+        $this->assertStringContainsString( 'Automatic (alternative-app, wp-app 2.0.0)', $html );
     }
 
     public function test_settings_page_does_not_claim_app_includes_wp_app_when_requirement_is_unknown() {

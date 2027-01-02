@@ -31,8 +31,82 @@ class Settings {
 
         add_action( 'wp_ajax_wp_app_permissions', [ __CLASS__, 'save_permissions' ] );
         add_action( 'admin_post_wp_app_permissions', [ __CLASS__, 'save_permissions' ] );
+
+        if ( ! function_exists( 'wp_app_recovery_providers' ) ) {
+            add_filter( 'debug_information', [ __CLASS__, 'runtime_health_info' ] );
+            add_filter( 'site_status_tests', [ __CLASS__, 'runtime_health_tests' ] );
+        }
+
         Reporting::init();
         self::$hooks_initialized = true;
+    }
+
+    /** Older bootstraps can load our declarations without running our bootstrap. */
+    private static function get_runtime_health_report() {
+        if ( isset( $GLOBALS['wp_app_runtime'] ) ) {
+            return $GLOBALS['wp_app_runtime'];
+        }
+        $path   = defined( 'WP_APP_DIR' ) ? WP_APP_DIR : '';
+        $plugin = self::get_plugin_metadata_from_path( $path );
+        return [
+            'provider'  => $plugin['file'],
+            'version'   => defined( 'WP_APP_VERSION' ) ? WP_APP_VERSION : '',
+            'path'      => $path,
+            'reason'    => __( 'Legacy bootstrap', 'wp-app' ),
+            'requested' => self::get_settings()['provider'],
+        ];
+    }
+
+    public static function runtime_health_info( $info ) {
+        $report = self::get_runtime_health_report();
+        $fields = [];
+        foreach ( [
+            'provider'  => __( 'Provider plugin', 'wp-app' ),
+            'version'   => __( 'Runtime version', 'wp-app' ),
+            'path'      => __( 'Runtime path', 'wp-app' ),
+            'reason'    => __( 'Selection reason', 'wp-app' ),
+            'requested' => __( 'Requested provider', 'wp-app' ),
+        ] as $key => $label ) {
+            $fields[ $key ] = [
+				'label' => $label,
+				'value' => $report[ $key ] ?? '',
+			];
+        }
+        foreach ( ( $report['providers'] ?? self::get_wp_app_providers() ) as $plugin => $provider ) {
+            $fields[ $plugin ] = [
+				'label' => $plugin,
+				'value' => $provider['label'] ?? ( $provider['version'] . ' — ' . $provider['status'] ),
+			];
+        }
+        $info['wp-app-runtime'] = [
+			'label'  => __( 'WP Apps runtime', 'wp-app' ),
+			'fields' => $fields,
+		];
+        return $info;
+    }
+
+    public static function runtime_health_tests( $tests ) {
+        $tests['direct']['wp_app_runtime'] = [
+			'label' => __( 'WP Apps shared runtime', 'wp-app' ),
+			'test'  => [ __CLASS__, 'runtime_health_test' ],
+		];
+        return $tests;
+    }
+
+    public static function runtime_health_test() {
+        $report    = self::get_runtime_health_report();
+        $requested = $report['requested'] ?? '';
+        return [
+            'label'       => __( 'Review the shared WP Apps runtime', 'wp-app' ),
+            'status'      => '' !== $requested && 'first' !== $requested && $requested !== ( $report['provider'] ?? '' ) ? 'recommended' : 'good',
+            'badge'       => [
+				'label' => __( 'WP Apps', 'wp-app' ),
+				'color' => 'blue',
+			],
+            'description' => '<p>' . esc_html__( 'All apps share one runtime. Review its details in Site Health Info and choose a provider in WP Apps settings.', 'wp-app' ) . '</p>',
+            'actions'     => '<a href="' . esc_url( admin_url( 'options-general.php?page=wp-apps&tab=general#wp-app-provider' ) ) . '">' . esc_html__( 'Choose the shared runtime', 'wp-app' ) . '</a>',
+            'test'        => 'wp_app_runtime',
+        ];
     }
 
     /**
@@ -1189,13 +1263,13 @@ class Settings {
                         <td>
                             <span><?php echo esc_html__( 'Load from', 'wp-app' ); ?></span>
                             <select id="wp-app-provider" name="<?php echo esc_attr( self::OPTION ); ?>[provider]">
-                                <option value=""><?php echo esc_html( sprintf( /* translators: 1: Plugin folder slug. 2: Loaded wp-app version. */ __( 'First plugin (%1$s, wp-app %2$s)', 'wp-app' ), $loaded_provider['slug'], $loaded_provider['version'] ) ); ?></option>
+                                <option value=""><?php echo esc_html( sprintf( /* translators: 1: Plugin folder slug. 2: Loaded wp-app version. */ __( 'Automatic (%1$s, wp-app %2$s)', 'wp-app' ), $loaded_provider['slug'], $loaded_provider['version'] ) ); ?></option>
                                 <?php foreach ( $providers as $slug => $provider ) : ?>
                                     <option value="<?php echo esc_attr( $slug ); ?>" <?php selected( $settings['provider'], $slug ); ?>><?php echo esc_html( $provider['label'] ); ?></option>
                                 <?php endforeach; ?>
                             </select>
                             <?php if ( count( $providers ) > 1 ) : ?>
-                                <p class="description"><?php echo esc_html__( 'Choose which active plugin supplies the shared wp-app framework. The change takes effect on the next request.', 'wp-app' ); ?></p>
+                                <p class="description"><?php echo esc_html__( 'Automatically load the newest stable bundled wp-app release within the current major version, or choose an active plugin. The change takes effect on the next request.', 'wp-app' ); ?></p>
                             <?php endif; ?>
                         </td>
                     </tr>

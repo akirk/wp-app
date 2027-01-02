@@ -10,3 +10,5 @@
 /skills export-ignore
 /tests export-ignore
 /TUTORIAL.md export-ignore
+
+/tools export-ignore

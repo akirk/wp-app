@@ -1,0 +1,22 @@
+{
+  "v1.9.2": {
+    "commit": "ed37c8e1d2cc4d6bd3b17dc39a04e681aff75ebb",
+    "automatic_selection": false,
+    "switchable": false
+  },
+  "v2.0.0": {
+    "commit": "7e1fbe7c39b305198464b228159945c7ac069388",
+    "automatic_selection": false,
+    "switchable": true
+  },
+  "v2.5.0": {
+    "commit": "af638b8043b3ea6cb4db222050943ee439dd4e5d",
+    "automatic_selection": false,
+    "switchable": true
+  },
+  "v2.6.0": {
+    "commit": "03f36a6b21aa5d35f0228a5edf5367d612c6adb8",
+    "automatic_selection": false,
+    "switchable": true
+  }
+}
