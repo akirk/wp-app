@@ -197,6 +197,17 @@ if ( is_user_logged_in() ) {
 }
 ```
 
+## Page caching for private apps
+
+For apps that require a capability, wp-app sends WordPress no-cache headers
+and defines `DONOTCACHEPAGE` if it is unset. This happens before
+`wp_app_before_access_check`, including for signed-in visitors and login
+landing pages. Public apps keep their existing cache behavior.
+
+A cache can serve a previously stored page before WordPress loads. Purge
+existing entries for affected URLs when enabling this protection. If a
+cache ignores these signals, exclude the private app paths in that cache.
+
 ## Handling requests with separate credentials
 
 The `wp_app_before_access_check` action runs for a registered app before

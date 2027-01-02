@@ -201,6 +201,15 @@ class Registry {
         $app_path = get_query_var( 'wp_app_path' );
         if ( is_string( $app_path ) && isset( self::$apps[ $app_path ] ) ) {
             $request_path = get_query_var( 'wp_app_request', '' );
+            $router       = self::$apps[ $app_path ];
+
+            // A login page cached here can hide a later password-authorized response.
+            if ( $router->get_required_capability() ) {
+                nocache_headers();
+                if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+                    define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Shared page-cache plugin convention.
+                }
+            }
 
             /**
              * Fires for a registered app before access checks, including for signed-in users.
@@ -212,7 +221,7 @@ class Registry {
              */
             do_action( self::BEFORE_ACCESS_CHECK, $app_path, $request_path );
 
-            self::$apps[ $app_path ]->protect_anonymous_app_request( $request_path );
+            $router->protect_anonymous_app_request( $request_path );
         }
     }
 
