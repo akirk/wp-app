@@ -69,7 +69,7 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
         add_action(
             'wp_app_before_access_check',
             function ( $app_path, $request_path ) use ( &$requests ) {
-                $requests[] = [ $app_path, $request_path ];
+                $requests[] = [ $app_path, $request_path, defined( 'DONOTCACHEPAGE' ) && DONOTCACHEPAGE ];
             },
             10,
             2
@@ -89,7 +89,7 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
         } catch ( \RuntimeException $exception ) {
             $this->assertSame( 'Anonymous request stopped', $exception->getMessage() );
         }
-        $this->assertSame( [ [ 'private-app', $path ] ], $requests );
+        $this->assertSame( [ [ 'private-app', $path, true ] ], $requests );
         $this->assertFalse( $canonical_ran );
         $this->assertTrue( $GLOBALS['__wp_app_test_anonymous_nocache'] );
         $this->assertSame(
@@ -114,11 +114,14 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
     }
 
     /**
-     * Other requests keep their existing behavior.
+     * Only private apps opt out of caching, even for signed-in visitors.
+     *
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
      *
      * @dataProvider allowedRequests
      */
-    public function test_early_guard_leaves_other_requests_alone( $config, $logged_in, $app_path ) {
+    public function test_early_guard_allows_request_with_expected_cache_policy( $config, $logged_in, $app_path, $private ) {
         $GLOBALS['__wp_app_test_options'][ Settings::OPTION ] = [ 'anonymous_access' => $config['anonymous_access'] ?? 'auto' ];
         unset( $config['anonymous_access'] );
         new WpApp( __DIR__ . '/fixtures/templates', 'private-app', $config );
@@ -126,14 +129,15 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
         $GLOBALS['wp_query']->query_vars            = [ 'wp_app_path' => $app_path ];
         do_action( 'template_redirect' );
         $this->assertNull( $GLOBALS['__wp_app_test_anonymous_response'] );
-        $this->assertFalse( $GLOBALS['__wp_app_test_anonymous_nocache'] );
+        $this->assertSame( $private, $GLOBALS['__wp_app_test_anonymous_nocache'] );
+        $this->assertSame( $private, defined( 'DONOTCACHEPAGE' ) && DONOTCACHEPAGE );
     }
 
     public static function allowedRequests() {
         return [
-            [ [ 'anonymous_access' => '404' ], true, 'private-app' ],
-            [ [ 'anonymous_access' => '404' ], false, 'other-app' ],
-            [ [ 'anonymous_access' => '404' ], false, '' ],
+            [ [ 'anonymous_access' => '404' ], true, 'private-app', true ],
+            [ [ 'anonymous_access' => '404' ], false, 'other-app', false ],
+            [ [ 'anonymous_access' => '404' ], false, '', false ],
             [
 				[
 					'anonymous_access' => '404',
@@ -141,6 +145,7 @@ class AnonymousAccessTest extends \PHPUnit\Framework\TestCase {
 				],
 				false,
 				'private-app',
+				false,
 			],
         ];
     }
